@@ -4743,6 +4743,21 @@
         'analyze-defn analyze-defn
         'analyze-usages2 analyze-usages2)
 
+(defn lint-top-level-value!
+  "Reports a constant token other than a symbol at the top level of a file.
+  The last form of a file and a reader conditional branch are not reported."
+  [ctx expr]
+  (when (and (identical? :token (tag expr))
+             (not (identical? :edn (:lang ctx)))
+             (not (identical? expr (:last-top-level-form ctx)))
+             (not (:branch (meta expr)))
+             (not (utils/symbol-token? expr))
+             (not (linter-disabled? ctx :unused-value)))
+    (findings/reg-finding! ctx (assoc (meta expr)
+                                      :type :unused-value
+                                      :message (str "Unused value: " expr)
+                                      :filename (:filename ctx)))))
+
 (defn analyze-expression*
   "NOTE: :used-namespaces is used in the cache to load namespaces that were actually used."
   [ctx expression]
@@ -4751,7 +4766,9 @@
                     :top-level? true)
          ns (:ns ctx)
          [first-parsed & rest-parsed :as all]
-         (analyze-expression** ctx expression)]
+         (let [analyzed (analyze-expression** ctx expression)]
+           (lint-top-level-value! ctx expression)
+           analyzed)]
     (if (seq all)
       (case (:type first-parsed)
         nil (recur ctx ns rest-parsed)
@@ -4807,7 +4824,8 @@
                         :ns init-ns
                         :calls-by-id (atom {})
                         :top-ns nil
-                        :global-config config)]
+                        :global-config config
+                        :last-top-level-form (last expressions))]
     (swap! (:used-namespaces ctx)
            update base-lang into (:used-namespaces init-ns))
     (reduce analyze-expression* init-ctx expressions)))
