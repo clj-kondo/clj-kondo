@@ -593,7 +593,7 @@
            ;; assoc's use it to extend a map's :val precisely
            v (when (identical? :token (tag expr))
                (case arg-tag
-                 :keyword (when-not (:namespaced? expr) (:k expr))
+                 :keyword (when (utils/keyword-node? expr) (map-key ctx expr))
                  :string (utils/string-from-token expr)
                  nil))]
        (swap! arg-types conj (when arg-tag

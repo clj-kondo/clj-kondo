@@ -14,6 +14,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
+- `:unknown-map-key`: also warn on `get` with a keyword. E.g. `(get {:a 1} :b)` will warn.
 - [#1725](https://github.com/clj-kondo/clj-kondo/issues/1725): NEW linter: `:macro-as-value`: report a macro used as a value. E.g. `(map and [true false])` will error. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#macro-as-value).
 - A local named like a special form, such as `var` or `if`, no longer shadows the special form in call position.
 - [#3041](https://github.com/clj-kondo/clj-kondo/issues/3041): hooks API `map-node` takes an options map. `{:closed true}` marks the node as containing every key of the map, so missing required keys will be reported.
