@@ -235,6 +235,9 @@ bar)"
                        {:linters {:unused-value {:level :warning}}} "--lang" "cljc")))
     (is (empty? (lint! "#?@(:clj [:a :b]) (ns foo)"
                        {:linters {:unused-value {:level :warning}}} "--lang" "cljc"))))
+  (testing "a top-level symbol does not warn"
+    (is (empty? (lint! "(def x 1) x String/CASE_INSENSITIVE_ORDER (ns foo)"
+                       {:linters {:unused-value {:level :warning}}}))))
   (testing "a collection, a comment form, an ignored value and an edn file do not warn"
     (is (empty? (lint! "[1 2] {:a 1} #{1} (ns foo)" {:linters {:unused-value {:level :warning}}})))
     (is (empty? (lint! "(comment :d 4)" {:linters {:unused-value {:level :warning}}})))
