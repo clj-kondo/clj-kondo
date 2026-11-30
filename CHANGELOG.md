@@ -14,10 +14,10 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
+- [#1725](https://github.com/clj-kondo/clj-kondo/issues/1725): NEW linter: `:macro-as-value`: report a macro used as a value. E.g. `(map and [true false])` will error. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#macro-as-value).
 - `:unsorted-required-namespaces`: ignore a libspec in a `:default` reader conditional branch, like other branches.
 - [#3072](https://github.com/clj-kondo/clj-kondo/issues/3072): `:unused-value`: report a constant at the top level of a file, except in the last form or a reader conditional branch. E.g. `:d` in `(def m {:a 1}) :d (get m :d)` will warn.
 - `:unknown-map-key`: also warn on `get` with a keyword. E.g. `(get {:a 1} :b)` will warn.
-- [#1725](https://github.com/clj-kondo/clj-kondo/issues/1725): NEW linter: `:macro-as-value`: report a macro used as a value. E.g. `(map and [true false])` will error. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#macro-as-value).
 - A local named like a special form, such as `var` or `if`, no longer shadows the special form in call position.
 - [#3041](https://github.com/clj-kondo/clj-kondo/issues/3041): hooks API `map-node` takes an options map. `{:closed true}` marks the node as containing every key of the map, so missing required keys will be reported.
 - [#3059](https://github.com/clj-kondo/clj-kondo/issues/3059): `proxy` method params are bound as locals. Arity, unresolved symbol, type mismatch and unused binding checks now apply inside `proxy` methods.
