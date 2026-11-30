@@ -104,6 +104,12 @@
   (testing "get in a -> thread warns"
     (is (= [[1 "Unknown key :b in map with keys :a"]]
            (messages "(-> {:a 1} (get :b))"))))
+  (testing "get with an auto-resolved keyword warns"
+    (is (= [[1 "Unknown key :user/y in map with keys :user/x"]]
+           (messages "(get {::x 1} ::y)")))
+    (is (= [[1 "Unknown key :clojure.set/y in map with keys :clojure.set/x"]]
+           (messages "(ns foo (:require [clojure.set :as s])) (get {::s/x 1} ::s/y)")))
+    (is (empty? (messages "(get {::x 1} ::x)"))))
   (testing "get with a default, a present key, a shadowed get and an open map do not warn"
     (is (empty? (messages "(let [m {:a 1}] (get m :b 2))")))
     (is (empty? (messages "(let [m {:a 1}] (get m :a))")))
