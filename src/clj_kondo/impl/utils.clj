@@ -273,7 +273,7 @@
             (attach-branch v lang splice?)
             (if (seq ts)
               (recur ts default)
-              default)))))
+              (some-> default (attach-branch lang splice?)))))))
     node))
 
 (declare select-lang)

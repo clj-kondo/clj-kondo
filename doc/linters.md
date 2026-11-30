@@ -2278,6 +2278,7 @@ Patterns are matched via `re-find`.
 - `(do (map inc [1 2 3]) 2)`
 - `(do (assoc {} :foo :bar) 2)`
 - `(do (assoc! (transient {}) :foo :bar) 2)`
+- `:foo` at the top level of a file, except as the last form or in a reader conditional branch
 
 *Example message:* `Unused value: 1`.
 

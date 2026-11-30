@@ -3440,6 +3440,10 @@ app.api/my-var"
                        {:linters {:unsorted-required-namespaces {:level :warning}
                                   :unused-import {:level :off}}}
                        "--lang" "cljc"))))
+  (testing "a libspec in a :default branch is ignored"
+    (is (empty? (lint! "(ns foo (:require #?(:cljs [z.z] :default [y.y]) [a.a]))"
+                       {:linters {:unsorted-required-namespaces {:level :warning}}}
+                       "--lang" "cljc"))))
   (is (empty? (lint! "(ns foo (:require [clojure.string] [clojure.test]))"
                      {:linters {:unsorted-required-namespaces {:level :warning}}}
                      "--lang" "cljs")))

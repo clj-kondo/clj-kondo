@@ -202,3 +202,44 @@ bar)"
     (is (empty?
          (lint! "(defmulti foo identity) (defn bar [] (defmethod foo :baz [x] x) nil)"
                 {:linters {:unused-value {:level :warning}}})))))
+
+(deftest unused-top-level-value-test
+  (testing "a top-level keyword and number in the middle of a file warn"
+    (assert-submaps
+     '({:file "<stdin>", :row 2, :col 1, :level :warning, :message "Unused value: :d"}
+       {:file "<stdin>", :row 2, :col 4, :level :warning, :message "Unused value: 4"})
+     (lint! "(def a-map {:a 1})
+:d 4
+(get a-map :a)" {:linters {:unused-value {:level :warning}}})))
+  (testing "a top-level string, char, boolean and nil in the middle of a file warn"
+    (assert-submaps
+     '({:row 1, :col 1, :message "Unused value: \"s\""}
+       {:row 1, :col 5, :message "Unused value: \\c"}
+       {:row 1, :col 8, :message "Unused value: true"}
+       {:row 1, :col 13, :message "Unused value: nil"})
+     (lint! "\"s\" \\c true nil (comment)" {:linters {:unused-value {:level :warning}}})))
+  (testing "the last form of a file does not warn"
+    (is (empty? (lint! "(ns foo) nil" {:linters {:unused-value {:level :warning}}})))
+    (is (empty? (lint! "(ns foo) ::loaded" {:linters {:unused-value {:level :warning}}})))
+    (assert-submaps
+     '({:row 1, :col 10, :message "Unused value: :d"})
+     (lint! "(ns foo) :d 4" {:linters {:unused-value {:level :warning}}})))
+  (testing "a constant before a trailing comment form warns"
+    (assert-submaps
+     '({:row 1, :col 10, :message "Unused value: nil"})
+     (lint! "(ns foo) nil (comment)" {:linters {:unused-value {:level :warning}}})))
+  (testing "a reader conditional branch does not warn"
+    (is (empty? (lint! "#?(:clj :a) #?(:cljd nil :cljs nil :clj (def x 1)) (ns foo)"
+                       {:linters {:unused-value {:level :warning}}} "--lang" "cljc")))
+    (is (empty? (lint! "#?(:default :x) (ns foo)"
+                       {:linters {:unused-value {:level :warning}}} "--lang" "cljc")))
+    (is (empty? (lint! "#?@(:clj [:a :b]) (ns foo)"
+                       {:linters {:unused-value {:level :warning}}} "--lang" "cljc"))))
+  (testing "a top-level symbol does not warn"
+    (is (empty? (lint! "(def x 1) x String/CASE_INSENSITIVE_ORDER (ns foo)"
+                       {:linters {:unused-value {:level :warning}}}))))
+  (testing "a collection, a comment form, an ignored value and an edn file do not warn"
+    (is (empty? (lint! "[1 2] {:a 1} #{1} (ns foo)" {:linters {:unused-value {:level :warning}}})))
+    (is (empty? (lint! "(comment :d 4)" {:linters {:unused-value {:level :warning}}})))
+    (is (empty? (lint! "#_:clj-kondo/ignore :d (ns foo)" {:linters {:unused-value {:level :warning}}})))
+    (is (empty? (lint! ":d 4 (ns foo)" {:linters {:unused-value {:level :warning}}} "--lang" "edn")))))

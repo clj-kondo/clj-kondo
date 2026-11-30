@@ -1,4 +1,54 @@
-[{:filename
+[{:end-row 34,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
+  :col 1,
+  :end-col 8,
+  :langs (),
+  :message "Unused value: :STPPEP",
+  :row 34}
+ {:end-row 79,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
+  :col 1,
+  :end-col 19,
+  :langs (),
+  :message "Unused value: :VSBSTAMDTA.STCHPP",
+  :row 79}
+ {:end-row 80,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
+  :col 1,
+  :end-col 19,
+  :langs (),
+  :message "Unused value: :VSBSTAMDTA.STDLLP",
+  :row 80}
+ {:end-row 81,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
+  :col 1,
+  :end-col 19,
+  :langs (),
+  :message "Unused value: :VSBSTAMDTA.STKDPP",
+  :row 81}
+ {:end-row 82,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
+  :col 1,
+  :end-col 19,
+  :langs (),
+  :message "Unused value: :VSBSTAMDTA.STKDSP",
+  :row 82}
+ {:filename
   "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_billing_exploration.clj",
   :row 182,
   :col 1,
@@ -70,6 +120,56 @@
   :message "Var query! is referred but used via alias: clerk-elog",
   :level :info,
   :langs ()}
+ {:end-row 40,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/storage_billing.clj",
+  :col 1,
+  :end-col 10,
+  :langs (),
+  :message "Unused value: :DLLFZGPR",
+  :row 40}
+ {:end-row 41,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/storage_billing.clj",
+  :col 1,
+  :end-col 10,
+  :langs (),
+  :message "Unused value: :DLLHANPR",
+  :row 41}
+ {:end-row 42,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/storage_billing.clj",
+  :col 1,
+  :end-col 10,
+  :langs (),
+  :message "Unused value: :DLLFREIT",
+  :row 42}
+ {:end-row 246,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/edi_dealer_customer_assignment.clj",
+  :col 1,
+  :end-col 4,
+  :langs (),
+  :message "Unused value: nil",
+  :row 246}
+ {:end-row 326,
+  :type :unused-value,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/edi_elog_customers.clj",
+  :col 1,
+  :end-col 4,
+  :langs (),
+  :message "Unused value: nil",
+  :row 326}
  {:filename
   "test-regression/checkouts/ductile/dev/ductile/insights/eitting_import.clj",
   :row 141,
