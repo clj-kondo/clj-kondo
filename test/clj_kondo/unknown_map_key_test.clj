@@ -97,6 +97,18 @@
 (defenterprise decode-token \"In OSS, this returns an empty map.\" ee.ns [_] {})
 (:max-users (decode-token 1))"
                           (assoc-in config [:hooks :__dangerously-allow-string-hooks__] true)))))
+  (testing "get on a def'd map warns"
+    (is (= [[2 "Unknown key :hots, closest match: :host"]]
+           (messages "(def db {:host \"localhost\" :port 5432})
+(get db :hots)"))))
+  (testing "get in a -> thread warns"
+    (is (= [[1 "Unknown key :b in map with keys :a"]]
+           (messages "(-> {:a 1} (get :b))"))))
+  (testing "get with a default, a present key, a shadowed get and an open map do not warn"
+    (is (empty? (messages "(let [m {:a 1}] (get m :b 2))")))
+    (is (empty? (messages "(let [m {:a 1}] (get m :a))")))
+    (is (empty? (messages "(let [m {:a 1} get (fn [_ _])] (get m :b))")))
+    (is (empty? (messages "(defn f [m] (get m :b))"))))
   (testing "a lookup on a map literal warns"
     (is (= [[1 "Unknown key :a in empty map"]]
            (messages "(:a {})"))))

@@ -4093,7 +4093,16 @@
                                                   (symbol (name resolved-as-namespace)
                                                           (name resolved-as-name))))
                         analyzed
-                        (analyze-known-call ctx expr children config ns-name base-lang resolved-as-clojure-var-name resolved-as-namespace resolved-as-name lint-as? resolved-namespace resolved-name top-level? defined-by defined-by->lint-as unresolved?)]
+                        (analyze-known-call ctx expr children config ns-name base-lang resolved-as-clojure-var-name resolved-as-namespace resolved-as-name lint-as? resolved-namespace resolved-name top-level? defined-by defined-by->lint-as unresolved?)
+                        _ (when (and (= 'get resolved-as-clojure-var-name)
+                                     (= 2 arg-count))
+                            (when-let [kw-lookups (:kw-lookups ctx)]
+                              (when-let [arg-types (:arg-types ctx)]
+                                (let [kw (:value (second @arg-types))]
+                                  (when (and (keyword? kw)
+                                             (not (linter-disabled? ctx :unknown-map-key)))
+                                    (swap! kw-lookups conj {:ctx ctx :kw kw :arg-types arg-types
+                                                            :loc (utils/location expr-meta)}))))))]
                     (if (= 'ns resolved-as-clojure-var-name)
                       analyzed
                       (let [in-def (:in-def ctx)
