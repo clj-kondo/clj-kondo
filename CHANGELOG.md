@@ -23,7 +23,6 @@ For a list of breaking changes, check [here](#breaking-changes).
 - [#3059](https://github.com/clj-kondo/clj-kondo/issues/3059): `proxy` method params are bound as locals. Arity, unresolved symbol, type mismatch and unused binding checks now apply inside `proxy` methods.
 - [#1759](https://github.com/clj-kondo/clj-kondo/issues/1759): a macro linted as `clojure.core/defn-` with `:lint-as` now defines a private var, so `:unused-private-var` and `:private-call` apply to it. E.g. `(my-defn- f [])` with `{:lint-as {foo/my-defn- clojure.core/defn-}}` warns when `f` is unused ([@APX403](https://github.com/APX403))
 - `:unsorted-required-namespaces`: ignore a libspec in a `:default` reader conditional branch, like other branches.
-
 - Bump SCI to 0.15.60
 
 ## 2026.10.26
