@@ -19,9 +19,11 @@ API functions for producing nodes:
 
 - `list-node`: produce a new list node from a seqable of nodes.
 - `vector-node`: produce a new vector node from a seqable of nodes.
-- `map-node`: produce a new map node from a seqable of nodes. Takes an options
-  map as a second argument. `{:closed true}` marks the node as containing every
-  key of the map, so missing required keys will be reported.
+- `map-node`: produce a new map node from a seqable of nodes. A map node with
+  `:clj-kondo/closed true` metadata is linted as a complete map literal, so
+  missing required keys and lookups of unknown keys are reported. Add the key
+  after copying positions with `with-meta`, e.g. `(vary-meta node assoc
+  :clj-kondo/closed true)`.
 - `keyword-node`: produce a new keyword. Use `(api/keyword-node :foo)` for a
   normal keyword and `(api/keyword-node :foo true)` to produce a node for
   `::foo`.
