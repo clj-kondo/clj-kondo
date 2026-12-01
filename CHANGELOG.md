@@ -12,7 +12,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 <!-- - [ ] github release (publish the draft manually) -->
 <!-- - [ ] bb script/release-everything.clj -> homebrew, clj-kondo pod, clj-kondo-bb, lein-clj-kondo, post-release bump -->
 
-## Unreleased
+## 2026.12.01
 
 - [#1725](https://github.com/clj-kondo/clj-kondo/issues/1725): NEW linter: `:macro-as-value`: report a macro used as a value. E.g. `(map and [true false])` will error. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#macro-as-value).
 - [#3062](https://github.com/clj-kondo/clj-kondo/issues/3062): a form with `:clj-kondo/lang :cljs` or `:clj` metadata is linted as if written in that language, regardless of the file extension, also in hook output. E.g. `^{:clj-kondo/lang :cljs} (fn [] (js-obj "a" 1))` no longer reports `js-obj` as unresolved. This can be used to write hooks for libraries like [Electric Clojure](https://github.com/hyperfiddle/electric) and [Hyper](https://github.com/dynamic-alpha/hyper).
