@@ -21,7 +21,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 - A local named like a special form, such as `var` or `if`, no longer shadows the special form in call position.
 - [#3041](https://github.com/clj-kondo/clj-kondo/issues/3041): a map node with `:clj-kondo/closed true` metadata in hook output is linted as a complete map literal, so missing required keys and lookups of unknown keys are reported.
 - [#3059](https://github.com/clj-kondo/clj-kondo/issues/3059): `proxy` method params are bound as locals. Arity, unresolved symbol, type mismatch and unused binding checks now apply inside `proxy` methods.
-- [#1759](https://github.com/clj-kondo/clj-kondo/issues/1759): a macro linted as `clojure.core/defn-` with `:lint-as` now defines a private var, so `:unused-private-var` and `:private-call` apply to it. E.g. `(my-defn- f [])` with `{:lint-as {foo/my-defn- clojure.core/defn-}}` warns when `f` is unused.
+- [#1759](https://github.com/clj-kondo/clj-kondo/issues/1759): a macro linted as `clojure.core/defn-` with `:lint-as` now defines a private var, so `:unused-private-var` and `:private-call` apply to it. E.g. `(my-defn- f [])` with `{:lint-as {foo/my-defn- clojure.core/defn-}}` warns when `f` is unused ([@APX403](https://github.com/APX403))
 - `:unsorted-required-namespaces`: ignore a libspec in a `:default` reader conditional branch, like other branches.
 
 - Bump SCI to 0.15.60
