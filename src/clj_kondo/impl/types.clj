@@ -843,33 +843,61 @@
 
 (declare resolve-inferred-spec)
 
+(defn arg-spec-key [c]
+  [(:ns c) (:name c) (:arity c) (:arg-idx c)])
+
+(defn new-memo []
+  {:cache (volatile! {})
+   :cuts (volatile! 0)})
+
+(defn resolve-deferred-arg-spec*
+  [idacs c k seen memo]
+  (when-let [called-fn (utils/resolve-call* idacs c (:ns c) (:name c))]
+    (when-let [s (args-spec-from-arities (:arities called-fn) (:arity c))]
+      (let [s (get s (:arg-idx c))]
+        (cond (keyword? s) (desugar-nilable s)
+              (set? s) s
+              (and (map? s) (identical? :keys (:op s))) s
+              (inferred-and? s)
+              (resolve-inferred-spec
+               idacs
+               (update s :specs (fn [specs]
+                                  (remove #(and (map? %)
+                                                (identical? :arg-spec-of (:op %))
+                                                (= k (arg-spec-key %)))
+                                          specs)))
+               (conj seen k)
+               memo))))))
+
 (defn resolve-deferred-arg-spec
   "Resolves one {:op :arg-spec-of ..} constraint via the callee's :args in
   idacs, which may itself be inferred, so inference chains through user fns.
   Nil when the callee or its spec is unknown, or when the chain recurs into
-  `seen`."
-  [idacs c seen]
-  (let [k [(:ns c) (:name c) (:arity c) (:arg-idx c)]]
-    (when-not (contains? seen k)
-      (when-let [called-fn (utils/resolve-call* idacs c (:ns c) (:name c))]
-        (when-let [s (args-spec-from-arities (:arities called-fn) (:arity c))]
-          (let [s (get s (:arg-idx c))]
-            (cond (keyword? s) (desugar-nilable s)
-                  (set? s) s
-                  (and (map? s) (identical? :keys (:op s))) s
-                  (inferred-and? s)
-                  (resolve-inferred-spec idacs s (conj seen k)))))))))
+  `seen`.
+  memo is a cache of results resolved without reaching a key in `seen`."
+  [idacs c seen {:keys [cache cuts] :as memo}]
+  (let [k (arg-spec-key c)]
+    (if (contains? seen k)
+      (do (vswap! cuts inc) nil)
+      (let [cached (get @cache k ::none)]
+        (if (identical? ::none cached)
+          (let [cuts-before @cuts
+                t (resolve-deferred-arg-spec* idacs c k seen memo)]
+            (when (== cuts-before @cuts)
+              (vswap! cache assoc k t))
+            t)
+          cached)))))
 
 (defn resolve-inferred-spec
   "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
   nil when nothing is provable."
-  [idacs {:keys [specs]} seen]
+  [idacs {:keys [specs]} seen memo]
   (reduce
    (fn [acc c]
      (let [t (cond (keyword? c) c
                    (set? c) c
                    (identical? :arg-spec-of (:op c))
-                   (resolve-deferred-arg-spec idacs c seen))]
+                   (resolve-deferred-arg-spec idacs c seen memo))]
        (if t
          (or (intersect acc t)
              ;; conflicting constraints prove nothing
@@ -891,7 +919,7 @@
   normalizes, returning nil when nothing checkable is left. Runs when syncing
   the cache, so both linting and the cache only see the plain spec
   vocabulary, which older versions read fine."
-  [idacs arity-data]
+  [idacs memo arity-data]
   (let [ret (:ret arity-data)
         arity-data (if ret
                      (let [t (type-utils/resolve-arg-type idacs ret)]
@@ -905,7 +933,7 @@
                                   (if (some inferred-and? args)
                                     (mapv (fn [s]
                                             (if (inferred-and? s)
-                                              (resolve-inferred-spec idacs s #{})
+                                              (resolve-inferred-spec idacs s #{} memo)
                                               s))
                                           args)
                                     args))]
@@ -921,25 +949,26 @@
   one walk, dropping arities and vars left empty. Runs when syncing the
   cache."
   [idacs ns-data]
-  (persistent!
-   (reduce-kv
-    (fn [m k v]
-      (assoc! m k
-              (if-let [arities (:arities v)]
-                (let [new-arities
-                      (persistent!
-                       (reduce-kv (fn [as arity arity-data]
-                                    (if-let [a (resolve-arity idacs arity-data)]
-                                      (assoc! as arity a)
-                                      (dissoc! as arity)))
-                                  (transient {})
-                                  arities))]
-                  (if (seq new-arities)
-                    (assoc v :arities new-arities)
-                    (dissoc v :arities)))
-                v)))
-    (transient {})
-    ns-data)))
+  (let [memo (new-memo)]
+    (persistent!
+     (reduce-kv
+      (fn [m k v]
+        (assoc! m k
+                (if-let [arities (:arities v)]
+                  (let [new-arities
+                        (persistent!
+                         (reduce-kv (fn [as arity arity-data]
+                                      (if-let [a (resolve-arity idacs memo arity-data)]
+                                        (assoc! as arity a)
+                                        (dissoc! as arity)))
+                                    (transient {})
+                                    arities))]
+                    (if (seq new-arities)
+                      (assoc v :arities new-arities)
+                      (dissoc v :arities)))
+                  v)))
+      (transient {})
+      ns-data))))
 
 (defn tag->label [x]
   (let [label-fn #(or (label %) (name %))

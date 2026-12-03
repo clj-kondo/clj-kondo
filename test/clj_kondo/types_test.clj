@@ -2511,3 +2511,16 @@
 ;;;; Scratch
 
 (comment)
+
+(deftest shared-callee-chain-test
+  (testing "a 40 level chain of fns with shared callees resolves within 10 seconds"
+    (let [src (str "(defn a0 [x] (inc x)) (defn b0 [x] (inc x))"
+                   (apply str (for [i (range 1 41)]
+                                (format "(defn a%s [x] (a%s x) (b%s x)) (defn b%s [x] (a%s x) (b%s x))"
+                                        i (dec i) (dec i) i (dec i) (dec i))))
+                   "\n(a40 \"s\")")
+          findings (deref (future (lint! src {:linters {:type-mismatch {:level :error}}})) 10000 ::timeout)]
+      (is (not= ::timeout findings))
+      (assert-submaps2
+       '({:row 2, :col 6, :message "Expected: number, received: string."})
+       findings))))
