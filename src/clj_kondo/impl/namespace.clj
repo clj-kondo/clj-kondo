@@ -495,6 +495,7 @@
   [ctx ns-sym resolved-ns sym {:keys [base-lang lang config] :as sym-info}]
   (when-not (or
              (:unresolved-symbol-disabled? sym-info)
+             (identical? :off (-> config :linters :unresolved-var :level))
              (config/unresolved-var-excluded config resolved-ns sym)
              (let [symbol-name (name sym)]
                (or (str/starts-with? symbol-name ".")
