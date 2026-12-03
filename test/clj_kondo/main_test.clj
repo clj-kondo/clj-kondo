@@ -4279,6 +4279,25 @@ x"
    '[{:file "<stdin>", :row 1, :col 27, :level :error, :message "Unresolved symbol: x"}]
    (lint! "(defstruct Dude :foo :bar x) Dude" {:linters {:unresolved-symbol {:level :error}}})))
 
+(deftest issue-3076-test
+  (testing "a bare alias of a linted CLJS namespace is an unresolved symbol"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 68, :level :error, :message "Unresolved symbol: bar"})
+     (lint! "(ns bug.bar) (def a nil) (ns bug.foo (:require [bug.bar :as bar])) bar (bar/a)"
+            {:linters {:unresolved-symbol {:level :error}}}
+            "--lang" "cljs")))
+  (testing "an excluded bare alias of a linted CLJS namespace reports nothing"
+    (is (empty? (lint! "(ns bug.bar) (def a nil) (ns bug.foo (:require [bug.bar :as bar] [malli.core :as m])) (m/=> bar :any) (bar/a)"
+                       {:linters {:unresolved-symbol {:level :error :exclude '[(malli.core/=>)]}}}
+                       "--lang" "cljs"))))
+  (testing "a full Closure namespace name is a use of its aliased require"
+    (is (empty? (lint! "(ns foo (:require [goog.net.XhrIo :as xhr])) (defprotocol IFoo (foo [_])) (extend-type goog.net.XhrIo IFoo (foo [_]))"
+                       {:linters {:unresolved-symbol {:level :error}}}
+                       "--lang" "cljs")))
+    (is (empty? (lint! "(ns foo (:require [goog.Uri :as uri])) (goog.Uri.)"
+                       {:linters {:unresolved-symbol {:level :error}}}
+                       "--lang" "cljs")))))
+
 (deftest issue-2687-test
   (is (empty? (lint! "(ns foo (:require-global [Dude :as b])) (b/dude) b (new b)"
                      {:linters {:unresolved-symbol {:level :error}}}

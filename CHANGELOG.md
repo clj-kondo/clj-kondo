@@ -12,6 +12,11 @@ For a list of breaking changes, check [here](#breaking-changes).
 <!-- - [ ] github release (publish the draft manually) -->
 <!-- - [ ] bb script/release-everything.clj -> homebrew, clj-kondo pod, clj-kondo-bb, lein-clj-kondo, post-release bump -->
 
+## Unreleased
+
+- [#3076](https://github.com/clj-kondo/clj-kondo/issues/3076): fix false positive `:unresolved-var` on a bare CLJS namespace alias. E.g. `bar` with `[bug.bar :as bar]` no longer warns as var `bug.bar/bar`.
+- `:unresolved-var`: respect `:config-in-call`. E.g. `{:config-in-call {foo/f {:ignore [:unresolved-var]}}}` no longer reports an unresolved var inside `(foo/f ...)`.
+
 ## 2026.12.01
 
 - [#1725](https://github.com/clj-kondo/clj-kondo/issues/1725): NEW linter: `:macro-as-value`: report a macro used as a value. E.g. `(map and [true false])` will error. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#macro-as-value).

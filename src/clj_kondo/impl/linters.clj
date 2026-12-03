@@ -1263,7 +1263,9 @@
                 (str fst-child)
                 (str expr))]
         (findings/reg-finding!
-         ctx
+         (if-let [config (:config v)]
+           (assoc ctx :config config)
+           ctx)
          {:type :unresolved-var
           :filename filename
           :message (str "Unresolved var: " n)

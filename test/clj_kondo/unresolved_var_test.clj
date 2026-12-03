@@ -126,3 +126,17 @@ bar/x (bar/y)
               {:linters {:unresolved-symbol {:level :error}
                          :unresolved-var {:level :error}}}
               "--config-dir" (fs/file "corpus" "issue-2239" ".clj-kondo"))))
+
+(deftest config-in-call-test
+  (let [src "(ns bug.bar) (def a nil) (ns bug.foo (:require [bug.bar :as bar])) (defn f [x] x) (f bar/x) bar/x"]
+    (testing ":ignore [:unresolved-var] in :config-in-call reports only the var outside the call"
+      (assert-submaps
+       '({:file "<stdin>", :row 1, :col 93, :level :warning, :message "Unresolved var: bar/x"})
+       (lint! src '{:linters {:unresolved-symbol {:level :error}}
+                    :config-in-call {bug.foo/f {:ignore [:unresolved-var]}}})))
+    (testing ":level :error in :config-in-call applies only to the var in the call"
+      (assert-submaps
+       '({:file "<stdin>", :row 1, :col 86, :level :error, :message "Unresolved var: bar/x"})
+       (lint! src '{:linters {:unresolved-symbol {:level :error}
+                              :unresolved-var {:level :off :report-duplicates true}}
+                    :config-in-call {bug.foo/f {:linters {:unresolved-var {:level :error}}}}})))))

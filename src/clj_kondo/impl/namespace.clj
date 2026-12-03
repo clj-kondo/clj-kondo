@@ -495,6 +495,7 @@
   [ctx ns-sym resolved-ns sym {:keys [base-lang lang config] :as sym-info}]
   (when-not (or
              (:unresolved-symbol-disabled? sym-info)
+             (identical? :off (-> config :linters :unresolved-var :level))
              (config/unresolved-var-excluded config resolved-ns sym)
              (let [symbol-name (name sym)]
                (or (str/starts-with? symbol-name ".")
@@ -963,9 +964,13 @@
                  :resolved-core? true}
                 (or (when cljs?
                       (when-let [ns* (get (:qualify-ns ns) name-sym)]
-                        (reg-used-alias! ctx ns-name name-sym)
-                        {:ns ns*
-                         :name name-sym}))
+                        (let [m (meta ns*)]
+                          (when (or (= name-sym ns*)
+                                    (string? (:raw-name m))
+                                    (:require-global m))
+                            (reg-used-alias! ctx ns-name name-sym)
+                            {:ns ns*
+                             :name name-sym}))))
                     (let [referred-all-ns (some (fn [[k {:keys [excluded]}]]
                                                   (when-not (contains? excluded name-sym)
                                                     k))
