@@ -327,7 +327,8 @@
                              referred)]
               (when as (lint-alias-consistency ctx ns-name as))
               [{:type :require
-                :ns (vary-meta ns-name assoc :alias as)
+                :ns (vary-meta ns-name assoc :alias as
+                               :require-global (identical? :require-global require-kw))
                 :as as
                 :require-kw require-kw
                 :excluded excluded

@@ -963,9 +963,12 @@
                  :resolved-core? true}
                 (or (when cljs?
                       (when-let [ns* (get (:qualify-ns ns) name-sym)]
-                        (reg-used-alias! ctx ns-name name-sym)
-                        {:ns ns*
-                         :name name-sym}))
+                        (let [m (meta ns*)]
+                          (when (or (string? (:raw-name m))
+                                    (:require-global m))
+                            (reg-used-alias! ctx ns-name name-sym)
+                            {:ns ns*
+                             :name name-sym}))))
                     (let [referred-all-ns (some (fn [[k {:keys [excluded]}]]
                                                   (when-not (contains? excluded name-sym)
                                                     k))
