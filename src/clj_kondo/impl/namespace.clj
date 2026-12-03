@@ -965,7 +965,8 @@
                 (or (when cljs?
                       (when-let [ns* (get (:qualify-ns ns) name-sym)]
                         (let [m (meta ns*)]
-                          (when (or (string? (:raw-name m))
+                          (when (or (= name-sym ns*)
+                                    (string? (:raw-name m))
                                     (:require-global m))
                             (reg-used-alias! ctx ns-name name-sym)
                             {:ns ns*

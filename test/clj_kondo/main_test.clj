@@ -4289,6 +4289,13 @@ x"
   (testing "an excluded bare alias of a linted CLJS namespace reports nothing"
     (is (empty? (lint! "(ns bug.bar) (def a nil) (ns bug.foo (:require [bug.bar :as bar] [malli.core :as m])) (m/=> bar :any) (bar/a)"
                        {:linters {:unresolved-symbol {:level :error :exclude '[(malli.core/=>)]}}}
+                       "--lang" "cljs"))))
+  (testing "a full Closure namespace name is a use of its aliased require"
+    (is (empty? (lint! "(ns foo (:require [goog.net.XhrIo :as xhr])) (defprotocol IFoo (foo [_])) (extend-type goog.net.XhrIo IFoo (foo [_]))"
+                       {:linters {:unresolved-symbol {:level :error}}}
+                       "--lang" "cljs")))
+    (is (empty? (lint! "(ns foo (:require [goog.Uri :as uri])) (goog.Uri.)"
+                       {:linters {:unresolved-symbol {:level :error}}}
                        "--lang" "cljs")))))
 
 (deftest issue-2687-test
