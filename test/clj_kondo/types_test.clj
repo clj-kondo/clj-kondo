@@ -2532,6 +2532,17 @@
            '({:row 2, :col 6, :message "Expected: number, received: string."})
            findings))))))
 
+(deftest conflicting-key-in-cycle-test
+  (testing "a key in a cycle with conflicting constraints of its own does not hide the constraints of the other keys"
+    (assert-submaps2
+     '({:row 5, :col 5, :message "Expected: number, received: map."})
+     (lint! "(declare f1 f2)
+(defn f0 [p0] (f2 p0))
+(defn f1 [p0] (+ p0 1) (conj p0 1) (f0 p0))
+(defn f2 [p0] (+ p0 1) (f1 p0))
+(f0 {})"
+            {:linters {:type-mismatch {:level :error}}}))))
+
 ;;;; Scratch
 
 (comment)

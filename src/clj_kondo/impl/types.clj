@@ -860,22 +860,34 @@
               (and (map? s) (identical? :keys (:op s))) s
               (inferred-and? s) s)))))
 
+(defn intersect-specs
+  "Intersects the specs in ts, skipping nil, or returns ::conflict if they
+  conflict. Stops at the first conflict."
+  [ts]
+  (reduce (fn [acc t]
+            (if t
+              (or (intersect acc t)
+                  (reduced ::conflict))
+              acc))
+          nil ts))
+
+(defn constraint-specs
+  "Returns the spec of each constraint in specs. A deferred constraint
+  counts as (deferred-value c), any other map as nil."
+  [specs deferred-value]
+  (map (fn [c]
+         (cond (keyword? c) c
+               (set? c) c
+               (deferred? c) (deferred-value c)))
+       specs))
+
 (defn fold-specs
   "Intersects specs, or returns nil if they conflict. A deferred spec counts
   as (deferred-value c), and a nil value contributes nothing."
   [specs deferred-value]
-  (reduce
-   (fn [acc c]
-     (let [t (cond (keyword? c) c
-                   (set? c) c
-                   (deferred? c) (deferred-value c))]
-       (if t
-         (or (intersect acc t)
-             ;; conflicting constraints prove nothing
-             (reduced nil))
-         ;; an unresolvable constraint contributes nothing
-         acc)))
-   nil specs))
+  (let [t (intersect-specs (constraint-specs specs deferred-value))]
+    (when-not (identical? ::conflict t)
+      t)))
 
 (defn new-memo []
   (volatile! {:next-index 0 :index {} :low {} :stack [] :on-stack #{}
@@ -904,9 +916,13 @@
 
 (defn visit!
   "Visits key k with inferred spec s in Tarjan's strongly connected
-  components algorithm. If k closes a component, resolves all of its keys
-  to one spec. The spec intersects the constraints of every key in the
-  component with the resolved specs of the keys it points to outside it."
+  components algorithm. If k is the root of a component, resolves the keys
+  of the component.
+  The local spec of a key intersects its concrete constraints with the
+  resolved specs of the keys outside the component that it refers to.
+  A key with a conflicting local spec resolves to nil.
+  The other keys resolve to the intersection of their local specs, or to nil
+  if that intersection conflicts."
   [idacs memo k s]
   (let [i (:next-index @memo)
         specs (:specs s)]
@@ -928,16 +944,24 @@
               members (subvec stack pos)
               member? (set members)
               results (:results m)
-              t (fold-specs (mapcat #(get-in m [:specs %]) members)
-                            (fn [c]
-                              (let [ck (arg-spec-key c)]
-                                (when-not (member? ck)
-                                  (get results ck)))))]
+              outside (fn [c]
+                        (let [ck (arg-spec-key c)]
+                          (when-not (member? ck)
+                            (get results ck))))
+              locals (mapv #(intersect-specs
+                             (constraint-specs (get-in m [:specs %]) outside))
+                           members)
+              t (intersect-specs (remove #(identical? ::conflict %) locals))]
           (vswap! memo (fn [m]
                          (-> m
                              (assoc :stack (subvec stack 0 pos))
                              (update :on-stack #(reduce disj % members))
-                             (update :results #(reduce (fn [r mk] (assoc r mk t)) % members))))))))))
+                             (update :results
+                                     #(reduce (fn [r [mk local]]
+                                                (assoc r mk (when-not (or (identical? ::conflict local)
+                                                                          (identical? ::conflict t))
+                                                              t)))
+                                              % (map vector members locals)))))))))))
 
 (defn resolve-inferred-spec
   "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
