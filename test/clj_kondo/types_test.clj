@@ -2508,19 +2508,30 @@
     (testing "map-node with :clj-kondo/closed metadata and a dynamic key reports no missing key"
       (is (empty? (lint! (str prelude "(let [k :r-key] (closed foo {k 1}))") config))))))
 
+(deftest shared-callee-chain-test
+  (let [chain (fn [leaf-body]
+                (str "(declare a40)"
+                     (format "(defn a0 [x] %s) (defn b0 [x] %s)" leaf-body leaf-body)
+                     (apply str (for [i (range 1 41)]
+                                  (format "(defn a%s [x] (a%s x) (b%s x)) (defn b%s [x] (a%s x) (b%s x))"
+                                          i (dec i) (dec i) i (dec i) (dec i))))
+                     "\n(a40 \"s\")"))
+        lint-in-10s (fn [src]
+                      (deref (future (lint! src {:linters {:type-mismatch {:level :error}}}))
+                             10000 ::timeout))]
+    (testing "a 40 level chain of fns with shared callees resolves within 10 seconds"
+      (let [findings (lint-in-10s (chain "(inc x)"))]
+        (when (is (not= ::timeout findings))
+          (assert-submaps2
+           '({:row 2, :col 6, :message "Expected: number, received: string."})
+           findings))))
+    (testing "a 40 level chain with calls back to a40 resolves within 10 seconds"
+      (let [findings (lint-in-10s (chain "(inc x) (a40 x)"))]
+        (when (is (not= ::timeout findings))
+          (assert-submaps2
+           '({:row 2, :col 6, :message "Expected: number, received: string."})
+           findings))))))
+
 ;;;; Scratch
 
 (comment)
-
-(deftest shared-callee-chain-test
-  (testing "a 40 level chain of fns with shared callees resolves within 10 seconds"
-    (let [src (str "(defn a0 [x] (inc x)) (defn b0 [x] (inc x))"
-                   (apply str (for [i (range 1 41)]
-                                (format "(defn a%s [x] (a%s x) (b%s x)) (defn b%s [x] (a%s x) (b%s x))"
-                                        i (dec i) (dec i) i (dec i) (dec i))))
-                   "\n(a40 \"s\")")
-          findings (deref (future (lint! src {:linters {:type-mismatch {:level :error}}})) 10000 ::timeout)]
-      (is (not= ::timeout findings))
-      (assert-submaps2
-       '({:row 2, :col 6, :message "Expected: number, received: string."})
-       findings))))

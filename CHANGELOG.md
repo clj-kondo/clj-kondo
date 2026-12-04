@@ -14,7 +14,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
-- [#3077](https://github.com/clj-kondo/clj-kondo/issues/3077): fix exponential lint time when fns pass an argument to shared callees. Each callee's inferred argument type is now resolved once per namespace.
+- [#3077](https://github.com/clj-kondo/clj-kondo/issues/3077): fix exponential lint time when fns pass an argument to shared callees. Arguments passed around a cycle of fn calls now share one inferred type.
 - [#3076](https://github.com/clj-kondo/clj-kondo/issues/3076): fix false positive `:unresolved-var` on a bare CLJS namespace alias. E.g. `bar` with `[bug.bar :as bar]` no longer warns as var `bug.bar/bar`.
 - `:unresolved-var`: respect `:config-in-call`. E.g. `{:config-in-call {foo/f {:ignore [:unresolved-var]}}}` no longer reports an unresolved var inside `(foo/f ...)`.
 

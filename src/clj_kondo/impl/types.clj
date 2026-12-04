@@ -841,63 +841,34 @@
 (defn inferred-and? [s]
   (and (map? s) (identical? :and (:op s))))
 
-(declare resolve-inferred-spec)
-
 (defn arg-spec-key [c]
-  [(:ns c) (:name c) (:arity c) (:arg-idx c)])
+  [(:base-lang c) (:lang c) (:ns c) (:name c) (:arity c) (:arg-idx c)])
 
-(defn new-memo []
-  {:cache (volatile! {})
-   :cuts (volatile! 0)})
+(defn deferred? [c]
+  (and (map? c) (identical? :arg-spec-of (:op c))))
 
-(defn resolve-deferred-arg-spec*
-  [idacs c k seen memo]
+(defn callee-arg-spec
+  "Returns the spec of the callee arg that constraint c points to, via the
+  callee's :args in idacs, or nil if the callee or its spec is unknown. An
+  inferred spec is returned unresolved."
+  [idacs c]
   (when-let [called-fn (utils/resolve-call* idacs c (:ns c) (:name c))]
     (when-let [s (args-spec-from-arities (:arities called-fn) (:arity c))]
       (let [s (get s (:arg-idx c))]
         (cond (keyword? s) (desugar-nilable s)
               (set? s) s
               (and (map? s) (identical? :keys (:op s))) s
-              (inferred-and? s)
-              (resolve-inferred-spec
-               idacs
-               (update s :specs (fn [specs]
-                                  (remove #(and (map? %)
-                                                (identical? :arg-spec-of (:op %))
-                                                (= k (arg-spec-key %)))
-                                          specs)))
-               (conj seen k)
-               memo))))))
+              (inferred-and? s) s)))))
 
-(defn resolve-deferred-arg-spec
-  "Resolves one {:op :arg-spec-of ..} constraint via the callee's :args in
-  idacs, which may itself be inferred, so inference chains through user fns.
-  Nil when the callee or its spec is unknown, or when the chain recurs into
-  `seen`.
-  memo is a cache of results resolved without reaching a key in `seen`."
-  [idacs c seen {:keys [cache cuts] :as memo}]
-  (let [k (arg-spec-key c)]
-    (if (contains? seen k)
-      (do (vswap! cuts inc) nil)
-      (let [cached (get @cache k ::none)]
-        (if (identical? ::none cached)
-          (let [cuts-before @cuts
-                t (resolve-deferred-arg-spec* idacs c k seen memo)]
-            (when (== cuts-before @cuts)
-              (vswap! cache assoc k t))
-            t)
-          cached)))))
-
-(defn resolve-inferred-spec
-  "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
-  nil when nothing is provable."
-  [idacs {:keys [specs]} seen memo]
+(defn fold-specs
+  "Intersects specs, or returns nil if they conflict. A deferred spec counts
+  as (deferred-value c), and a nil value contributes nothing."
+  [specs deferred-value]
   (reduce
    (fn [acc c]
      (let [t (cond (keyword? c) c
                    (set? c) c
-                   (identical? :arg-spec-of (:op c))
-                   (resolve-deferred-arg-spec idacs c seen memo))]
+                   (deferred? c) (deferred-value c))]
        (if t
          (or (intersect acc t)
              ;; conflicting constraints prove nothing
@@ -905,6 +876,83 @@
          ;; an unresolvable constraint contributes nothing
          acc)))
    nil specs))
+
+(defn new-memo []
+  (volatile! {:next-index 0 :index {} :low {} :stack [] :on-stack #{}
+              :specs {} :results {}}))
+
+(declare visit!)
+
+(defn visit-edge!
+  "Visits the key of deferred constraint c from key k, then lowers the low
+  link of k."
+  [idacs memo k c]
+  (let [ck (arg-spec-key c)
+        m @memo]
+    (cond
+      (contains? (:results m) ck) nil
+      (contains? (:on-stack m) ck)
+      (vswap! memo update-in [:low k] min (get-in m [:index ck]))
+      :else
+      (let [s (callee-arg-spec idacs c)]
+        (if (inferred-and? s)
+          (do (visit! idacs memo ck s)
+              (let [m @memo]
+                (when-not (contains? (:results m) ck)
+                  (vswap! memo update-in [:low k] min (get-in m [:low ck])))))
+          (vswap! memo assoc-in [:results ck] s))))))
+
+(defn visit!
+  "Visits key k with inferred spec s in Tarjan's strongly connected
+  components algorithm. If k closes a component, resolves all of its keys
+  to one spec. The spec intersects the constraints of every key in the
+  component with the resolved specs of the keys it points to outside it."
+  [idacs memo k s]
+  (let [i (:next-index @memo)
+        specs (:specs s)]
+    (vswap! memo (fn [m]
+                   (-> m
+                       (update :next-index inc)
+                       (assoc-in [:index k] i)
+                       (assoc-in [:low k] i)
+                       (update :stack conj k)
+                       (update :on-stack conj k)
+                       (assoc-in [:specs k] specs))))
+    (doseq [c specs
+            :when (deferred? c)]
+      (visit-edge! idacs memo k c))
+    (let [m @memo]
+      (when (== i (get-in m [:low k]))
+        (let [stack (:stack m)
+              pos (.indexOf ^java.util.List stack k)
+              members (subvec stack pos)
+              member? (set members)
+              results (:results m)
+              t (fold-specs (mapcat #(get-in m [:specs %]) members)
+                            (fn [c]
+                              (let [ck (arg-spec-key c)]
+                                (when-not (member? ck)
+                                  (get results ck)))))]
+          (vswap! memo (fn [m]
+                         (-> m
+                             (assoc :stack (subvec stack 0 pos))
+                             (update :on-stack #(reduce disj % members))
+                             (update :results #(reduce (fn [r mk] (assoc r mk t)) % members))))))))))
+
+(defn resolve-inferred-spec
+  "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
+  nil when nothing is provable. Keys in a cycle of deferred constraints share
+  one spec. memo is a volatile with the resolved keys of earlier calls."
+  [idacs {:keys [specs]} memo]
+  (fold-specs specs
+              (fn [c]
+                (let [ck (arg-spec-key c)]
+                  (when-not (contains? (:results @memo) ck)
+                    (let [s (callee-arg-spec idacs c)]
+                      (if (inferred-and? s)
+                        (visit! idacs memo ck s)
+                        (vswap! memo assoc-in [:results ck] s))))
+                  (get-in @memo [:results ck])))))
 
 (defn trim-trailing-nils
   "Trailing nils check nothing, missing slots neither."
@@ -933,7 +981,7 @@
                                   (if (some inferred-and? args)
                                     (mapv (fn [s]
                                             (if (inferred-and? s)
-                                              (resolve-inferred-spec idacs s #{} memo)
+                                              (resolve-inferred-spec idacs s memo)
                                               s))
                                           args)
                                     args))]
