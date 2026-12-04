@@ -89,12 +89,12 @@
   (is (= [nil :string] (types/trim-trailing-nils [nil :string nil]))))
 
 (deftest constraining-spec-test
-  (doseq [s [:string #{:string :nil} {:op :keys :req {}}
-             {:op :arg-spec-of :ns 'x :name 'y}]]
-    (testing (format "%s is evidence" s)
+  (doseq [s [:string #{:string :nil} {:op :keys :req {}}]]
+    (testing (format "%s constrains a param" s)
       (is (types/constraining-spec? s))))
-  (doseq [s [nil :any {:op :and :specs []} {:op :rest :spec :int}]]
-    (testing (format "%s proves nothing" s)
+  (doseq [s [nil :any {:op :and :specs []} {:op :rest :spec :int}
+             {:op :arg-spec-of :ns 'x :name 'y}]]
+    (testing (format "%s does not constrain a param" s)
       (is (not (types/constraining-spec? s))))))
 
 (deftest match-test

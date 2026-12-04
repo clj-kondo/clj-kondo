@@ -668,11 +668,10 @@
 
 (defn constraining-spec?
   "Returns true if spec s constrains a param.
-  s constrains if it is a set, a :keys or :arg-spec-of map, or a keyword
-  other than :any."
+  s constrains if it is a set, a :keys map, or a keyword other than :any."
   [s]
   (if (map? s)
-    (utils/one-of (:op s) [:arg-spec-of :keys])
+    (identical? :keys (:op s))
     (or (set? s)
         (and (keyword? s) (not (identical? :any s))))))
 
@@ -713,19 +712,19 @@
   (when-let [{:keys [branch-mark]} (get infers b)]
     ;; equal counts mean no conditional was crossed since the param's fn entry
     (when (== branch-mark (:branch-count ctx 0))
-      (let [core? (utils/one-of called-ns [clojure.core cljs.core])
-            s (if-let [specs (spec-args (:config ctx) called-ns called-name arity)]
-                (spec-at specs idx)
-                (when-not core?
-                  {:op :arg-spec-of
-                   :ns called-ns
-                   :name called-name
-                   :arity arity
-                   :arg-idx idx
-                   :lang (:lang ctx)
-                   :base-lang (:base-lang ctx)}))]
-        (when (constraining-spec? s)
-          (record-constraint! ctx infers b (desugar-nilable s)))))))
+      (when-let [s (if-let [specs (spec-args (:config ctx) called-ns called-name arity)]
+                     (let [s (spec-at specs idx)]
+                       (when (constraining-spec? s)
+                         (desugar-nilable s)))
+                     (when-not (utils/one-of called-ns [clojure.core cljs.core])
+                       {:op :arg-spec-of
+                        :ns called-ns
+                        :name called-name
+                        :arity arity
+                        :arg-idx idx
+                        :lang (:lang ctx)
+                        :base-lang (:base-lang ctx)}))]
+        (record-constraint! ctx infers b s)))))
 
 (defn is-a?
   "Provable subtype check: every value of tag `a` is also of tag `b`."
