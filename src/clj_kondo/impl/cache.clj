@@ -147,26 +147,27 @@
   "Resolve types of defs. Optionally store to cache. Return defs with
   resolved types for linting.."
   [idacs config-dir cache-dir lang defs]
-  (persistent!
-   (reduce-kv (fn [m ns-nm ns-data]
-                (let [source (:source ns-data)
-                      resolve? (and (not (one-of source [:disk :built-in]))
-                                    (seq ns-data))
-                      resolve-types (fn [nsd] (types/resolve-types idacs nsd))
-                      ns-data
-                      (if resolve?
-                        (if (identical? lang :cljc)
-                          (-> ns-data
-                              (update :clj resolve-types)
-                              (update :cljs resolve-types))
-                          (resolve-types ns-data))
-                        ns-data)]
-                  ;; (when resolve? (prn ns-data))
-                  (when (and cache-dir resolve?)
-                    (to-cache config-dir cache-dir lang ns-nm ns-data))
-                  (assoc! m ns-nm ns-data)))
-              (transient {})
-              defs)))
+  (let [memo (types/new-memo)]
+    (persistent!
+     (reduce-kv (fn [m ns-nm ns-data]
+                  (let [source (:source ns-data)
+                        resolve? (and (not (one-of source [:disk :built-in]))
+                                      (seq ns-data))
+                        resolve-types (fn [nsd] (types/resolve-types idacs memo nsd))
+                        ns-data
+                        (if resolve?
+                          (if (identical? lang :cljc)
+                            (-> ns-data
+                                (update :clj resolve-types)
+                                (update :cljs resolve-types))
+                            (resolve-types ns-data))
+                          ns-data)]
+                    ;; (when resolve? (prn ns-data))
+                    (when (and cache-dir resolve?)
+                      (to-cache config-dir cache-dir lang ns-nm ns-data))
+                    (assoc! m ns-nm ns-data)))
+                (transient {})
+                defs))))
 
 (defn sync-cache*
   "Reads required namespaces from cache and combines them with the

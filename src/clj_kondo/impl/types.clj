@@ -1019,28 +1019,28 @@
 (defn resolve-types
   "Resolves the :ret and inferred :args of every var's arities in `ns-data` in
   one walk, dropping arities and vars left empty. Runs when syncing the
-  cache."
-  [idacs ns-data]
-  (let [memo (new-memo)]
-    (persistent!
-     (reduce-kv
-      (fn [m k v]
-        (assoc! m k
-                (if-let [arities (:arities v)]
-                  (let [new-arities
-                        (persistent!
-                         (reduce-kv (fn [as arity arity-data]
-                                      (if-let [a (resolve-arity idacs memo arity-data)]
-                                        (assoc! as arity a)
-                                        (dissoc! as arity)))
-                                    (transient {})
-                                    arities))]
-                    (if (seq new-arities)
-                      (assoc v :arities new-arities)
-                      (dissoc v :arities)))
-                  v)))
-      (transient {})
-      ns-data))))
+  cache. memo is a volatile from new-memo, shared by the namespaces of one
+  sync."
+  [idacs memo ns-data]
+  (persistent!
+   (reduce-kv
+    (fn [m k v]
+      (assoc! m k
+              (if-let [arities (:arities v)]
+                (let [new-arities
+                      (persistent!
+                       (reduce-kv (fn [as arity arity-data]
+                                    (if-let [a (resolve-arity idacs memo arity-data)]
+                                      (assoc! as arity a)
+                                      (dissoc! as arity)))
+                                  (transient {})
+                                  arities))]
+                  (if (seq new-arities)
+                    (assoc v :arities new-arities)
+                    (dissoc v :arities)))
+                v)))
+    (transient {})
+    ns-data)))
 
 (defn tag->label [x]
   (let [label-fn #(or (label %) (name %))
