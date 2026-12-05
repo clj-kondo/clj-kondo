@@ -667,22 +667,20 @@
         :else s))
 
 (defn constraining-spec?
-  "A spec worth recording as evidence: a named type, a union, a :keys map spec
-  or a deferred :arg-spec-of pointer. :any and unknown operator maps prove
-  nothing."
+  "Returns true if spec s constrains a param.
+  s constrains if it is a set, a :keys map, or a keyword other than :any."
   [s]
   (if (map? s)
-    (utils/one-of (:op s) [:arg-spec-of :keys])
+    (identical? :keys (:op s))
     (or (set? s)
         (and (keyword? s) (not (identical? :any s))))))
 
 (defn record-constraint!
-  "Routes constraint `s` for param binding `b` by reachability. On the
-  owning fn's spine it commits to the param. In a nested fn, when no
-  conditional was crossed since the owner's entry, it goes dormant into
-  that fn's pending sink, committed when a call site proves the fn invoked
-  on the spine, see activate-pending!. A crossed conditional drops it, the
-  guard may be what makes the usage safe."
+  "Records constraint s for param binding b.
+  In the param's own fn, adds s to the param's constraints.
+  In a nested fn, adds s to the nested fn's pending constraints in
+  (:pending-infers ctx).
+  Records nothing if a conditional was crossed since the param's fn entry."
   [ctx infers b s]
   (when-let [{:keys [param-infer branch-mark fn-mark]} (get infers b)]
     (when (== branch-mark (:branch-count ctx 0))
@@ -694,11 +692,9 @@
                 (swap! sink update b (fnil conj #{}) s)))))))
 
 (defn activate-pending!
-  "Commits a fn's dormant constraints at a site that proves the fn
-  invoked: every entry re-routes through record-constraint!, so a spine
-  site commits, a site inside a deeper nested fn re-pends on that fn, and
-  a site in a conditional branch drops. Sites do not consume entries, a
-  second site routes again and dedup absorbs repeats."
+  "Records the pending constraints of a nested fn at a call of that fn.
+  Each constraint is recorded with record-constraint! in the ctx of the
+  call."
   [ctx pending]
   (when-let [infers (:param-infers ctx)]
     (doseq [[b ss] pending
@@ -706,30 +702,29 @@
       (record-constraint! ctx infers b s))))
 
 (defn infer-local-usage!
-  "Backward parameter-type inference, triggered where a local usage is
-  analyzed: binding `b` appears as argument `idx` of the call `[called-ns
-  called-name arity]`, taken from the callstack head's ::infer-call meta.
-  Computes the callee's expected type as a constraint on the param, or a
-  deferred {:op :arg-spec-of ..} constraint for a spec-less user fn, and
-  routes it through record-constraint!. Type predicates need no special
-  case: their arg spec is :any, so they record nothing."
+  "Records a constraint for param binding b, passed as argument idx to a
+  call of called-ns/called-name with arity arity.
+  The constraint is the callee's spec for that argument.
+  For a user fn without a spec, it is an :arg-spec-of map that names the
+  callee argument.
+  Records nothing if a conditional was crossed since the param's fn entry."
   [ctx [called-ns called-name arity] infers b idx]
   (when-let [{:keys [branch-mark]} (get infers b)]
     ;; equal counts mean no conditional was crossed since the param's fn entry
     (when (== branch-mark (:branch-count ctx 0))
-      (let [core? (utils/one-of called-ns [clojure.core cljs.core])
-            s (if-let [specs (spec-args (:config ctx) called-ns called-name arity)]
-                (spec-at specs idx)
-                (when-not core?
-                  {:op :arg-spec-of
-                   :ns called-ns
-                   :name called-name
-                   :arity arity
-                   :arg-idx idx
-                   :lang (:lang ctx)
-                   :base-lang (:base-lang ctx)}))]
-        (when (constraining-spec? s)
-          (record-constraint! ctx infers b (desugar-nilable s)))))))
+      (when-let [s (if-let [specs (spec-args (:config ctx) called-ns called-name arity)]
+                     (let [s (spec-at specs idx)]
+                       (when (constraining-spec? s)
+                         (desugar-nilable s)))
+                     (when-not (utils/one-of called-ns [clojure.core cljs.core])
+                       {:op :arg-spec-of
+                        :ns called-ns
+                        :name called-name
+                        :arity arity
+                        :arg-idx idx
+                        :lang (:lang ctx)
+                        :base-lang (:base-lang ctx)}))]
+        (record-constraint! ctx infers b s)))))
 
 (defn is-a?
   "Provable subtype check: every value of tag `a` is also of tag `b`."
