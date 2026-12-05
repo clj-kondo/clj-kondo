@@ -833,7 +833,7 @@
                          (identical? :keys (:op (first ts))))
                     (assoc tags i (first ts))
                     :else
-                    (assoc tags i {:op :and :specs ts})))
+                    (assoc tags i {:op :and :specs ts :id (gensym)})))
                 tags)))
           (vec arg-tags)
           simple-params))
@@ -883,15 +883,16 @@
 
 (defn new-memo []
   (volatile! {:next-index 0 :index {} :low {} :stack [] :on-stack #{}
-              :specs {} :results {} :aliases {}
-              :spec-keys (java.util.IdentityHashMap.)}))
+              :specs {} :results {} :ids {}}))
 
 (defn node-key
   "Returns the key of deferred constraint c in memo state m.
-  Constraints that refer to the same callee spec share one key."
+  The key is the :id of the inferred spec that c refers to, if c was
+  resolved before.
+  Constraints that refer to the same inferred spec share that key."
   [m c]
   (let [ck (arg-spec-key c)]
-    (get (:aliases m) ck ck)))
+    (get (:ids m) ck ck)))
 
 (declare visit!)
 
@@ -908,15 +909,17 @@
       :else
       (let [s (callee-arg-spec idacs c)]
         (if (inferred-and? s)
-          (let [^java.util.IdentityHashMap spec-keys (:spec-keys m)]
-            (if-let [sk (.get spec-keys s)]
-              (do (vswap! memo assoc-in [:aliases ck] sk)
-                  (visit-edge! idacs memo k c))
-              (do (.put spec-keys s ck)
-                  (visit! idacs memo ck s)
+          (let [sk (:id s)]
+            (vswap! memo assoc-in [:ids ck] sk)
+            (cond
+              (contains? (:results m) sk) nil
+              (contains? (:on-stack m) sk)
+              (vswap! memo update-in [:low k] min (get-in m [:index sk]))
+              :else
+              (do (visit! idacs memo sk s)
                   (let [m @memo]
-                    (when-not (contains? (:results m) ck)
-                      (vswap! memo update-in [:low k] min (get-in m [:low ck])))))))
+                    (when-not (contains? (:results m) sk)
+                      (vswap! memo update-in [:low k] min (get-in m [:low sk])))))))
           (vswap! memo assoc-in [:results ck] s))))))
 
 (defn visit!
@@ -975,12 +978,9 @@
   A fn and the callers of the fn get the same spec.
   memo is a volatile from new-memo."
   [idacs s memo]
-  (let [^java.util.IdentityHashMap spec-keys (:spec-keys @memo)
-        k (or (.get spec-keys s)
-              (let [k (Object.)]
-                (.put spec-keys s k)
-                (visit! idacs memo k s)
-                k))]
+  (let [k (:id s)]
+    (when-not (contains? (:results @memo) k)
+      (visit! idacs memo k s))
     (get (:results @memo) k)))
 
 (defn trim-trailing-nils
