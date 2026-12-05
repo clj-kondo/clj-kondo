@@ -147,13 +147,12 @@
   "Resolve types of defs. Optionally store to cache. Return defs with
   resolved types for linting.."
   [idacs config-dir cache-dir lang defs]
-  (let [memo (types/new-memo)]
+  (let [resolve-types (types/resolve-types-fn idacs)]
     (persistent!
      (reduce-kv (fn [m ns-nm ns-data]
                   (let [source (:source ns-data)
                         resolve? (and (not (one-of source [:disk :built-in]))
                                       (seq ns-data))
-                        resolve-types (fn [nsd] (types/resolve-types idacs memo nsd))
                         ns-data
                         (if resolve?
                           (if (identical? lang :cljc)

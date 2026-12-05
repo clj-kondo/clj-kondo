@@ -1047,6 +1047,14 @@
     (transient {})
     ns-data)))
 
+(defn resolve-types-fn
+  "Returns a fn of ns-data that calls resolve-types with idacs.
+  The calls of the fn share one memo."
+  [idacs]
+  (let [memo (new-memo)]
+    (fn [ns-data]
+      (resolve-types idacs memo ns-data))))
+
 (defn tag->label [x]
   (let [label-fn #(or (label %) (name %))
         l (cond (keyword? x) (label-fn x)
