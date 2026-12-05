@@ -2541,6 +2541,26 @@
 (defn f1 [p0] (+ p0 1) (conj p0 1) (f0 p0))
 (defn f2 [p0] (+ p0 1) (f1 p0))
 (f0 {})"
+            {:linters {:type-mismatch {:level :error}}})))
+  (testing "a fn in a cycle and a caller of that fn report the same expected type"
+    (assert-submaps2
+     '({:row 6, :col 4, :message "Expected: number, received: string."}
+       {:row 7, :col 11, :message "Expected: number, received: string."})
+     (lint! "(declare g h)
+(defn f [x] (g x))
+(defn g [x] (inc x) (conj x 1) (h x))
+(defn h [x] (inc x) (f x))
+(defn caller-f [y] (f y))
+(f \"s\")
+(caller-f \"s\")"
+            {:linters {:type-mismatch {:level :error}}})))
+  (testing "an argument in a cycle with conflicting constraints keeps the constraints of its own fn"
+    (assert-submaps2
+     '({:row 4, :col 4, :message "Expected: number, received: string."})
+     (lint! "(declare g)
+(defn f [x] (inc x) (g x))
+(defn g [x] (conj x 1) (f x))
+(f \"s\")"
             {:linters {:type-mismatch {:level :error}}}))))
 
 ;;;; Scratch

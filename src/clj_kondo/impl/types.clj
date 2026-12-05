@@ -881,17 +881,17 @@
                (deferred? c) (deferred-value c)))
        specs))
 
-(defn fold-specs
-  "Intersects specs, or returns nil if they conflict. A deferred spec counts
-  as (deferred-value c), and a nil value contributes nothing."
-  [specs deferred-value]
-  (let [t (intersect-specs (constraint-specs specs deferred-value))]
-    (when-not (identical? ::conflict t)
-      t)))
-
 (defn new-memo []
   (volatile! {:next-index 0 :index {} :low {} :stack [] :on-stack #{}
-              :specs {} :results {}}))
+              :specs {} :results {} :aliases {}
+              :spec-keys (java.util.IdentityHashMap.)}))
+
+(defn node-key
+  "Returns the key of deferred constraint c in memo state m.
+  Constraints that refer to the same callee spec share one key."
+  [m c]
+  (let [ck (arg-spec-key c)]
+    (get (:aliases m) ck ck)))
 
 (declare visit!)
 
@@ -899,8 +899,8 @@
   "Visits the key of deferred constraint c from key k, then lowers the low
   link of k."
   [idacs memo k c]
-  (let [ck (arg-spec-key c)
-        m @memo]
+  (let [m @memo
+        ck (node-key m c)]
     (cond
       (contains? (:results m) ck) nil
       (contains? (:on-stack m) ck)
@@ -908,10 +908,15 @@
       :else
       (let [s (callee-arg-spec idacs c)]
         (if (inferred-and? s)
-          (do (visit! idacs memo ck s)
-              (let [m @memo]
-                (when-not (contains? (:results m) ck)
-                  (vswap! memo update-in [:low k] min (get-in m [:low ck])))))
+          (let [^java.util.IdentityHashMap spec-keys (:spec-keys m)]
+            (if-let [sk (.get spec-keys s)]
+              (do (vswap! memo assoc-in [:aliases ck] sk)
+                  (visit-edge! idacs memo k c))
+              (do (.put spec-keys s ck)
+                  (visit! idacs memo ck s)
+                  (let [m @memo]
+                    (when-not (contains? (:results m) ck)
+                      (vswap! memo update-in [:low k] min (get-in m [:low ck])))))))
           (vswap! memo assoc-in [:results ck] s))))))
 
 (defn visit!
@@ -921,8 +926,9 @@
   The local spec of a key intersects its concrete constraints with the
   resolved specs of the keys outside the component that it refers to.
   A key with a conflicting local spec resolves to nil.
-  The other keys resolve to the intersection of their local specs, or to nil
-  if that intersection conflicts."
+  The other keys resolve to the intersection of their local specs.
+  If that intersection conflicts, each of them resolves to its own local
+  spec."
   [idacs memo k s]
   (let [i (:next-index @memo)
         specs (:specs s)]
@@ -945,7 +951,7 @@
               member? (set members)
               results (:results m)
               outside (fn [c]
-                        (let [ck (arg-spec-key c)]
+                        (let [ck (node-key m c)]
                           (when-not (member? ck)
                             (get results ck))))
               locals (mapv #(intersect-specs
@@ -958,25 +964,24 @@
                              (update :on-stack #(reduce disj % members))
                              (update :results
                                      #(reduce (fn [r [mk local]]
-                                                (assoc r mk (when-not (or (identical? ::conflict local)
-                                                                          (identical? ::conflict t))
-                                                              t)))
+                                                (assoc r mk (cond (identical? ::conflict local) nil
+                                                                  (identical? ::conflict t) local
+                                                                  :else t)))
                                               % (map vector members locals)))))))))))
 
 (defn resolve-inferred-spec
-  "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
-  nil when nothing is provable. Keys in a cycle of deferred constraints share
-  one spec. memo is a volatile with the resolved keys of earlier calls."
-  [idacs {:keys [specs]} memo]
-  (fold-specs specs
-              (fn [c]
-                (let [ck (arg-spec-key c)]
-                  (when-not (contains? (:results @memo) ck)
-                    (let [s (callee-arg-spec idacs c)]
-                      (if (inferred-and? s)
-                        (visit! idacs memo ck s)
-                        (vswap! memo assoc-in [:results ck] s))))
-                  (get-in @memo [:results ck])))))
+  "Resolves inferred :args entry s, a map {:op :and :specs ..}, to a concrete
+  spec, or nil if nothing is provable.
+  A fn and the callers of the fn get the same spec.
+  memo is a volatile from new-memo."
+  [idacs s memo]
+  (let [^java.util.IdentityHashMap spec-keys (:spec-keys @memo)
+        k (or (.get spec-keys s)
+              (let [k (Object.)]
+                (.put spec-keys s k)
+                (visit! idacs memo k s)
+                k))]
+    (get (:results @memo) k)))
 
 (defn trim-trailing-nils
   "Trailing nils check nothing, missing slots neither."
