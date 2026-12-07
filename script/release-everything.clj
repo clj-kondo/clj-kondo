@@ -15,7 +15,10 @@
          '[babashka.http-client :as http]
          '[babashka.process :refer [shell]]
          '[cheshire.core :as json]
-         '[clojure.string :as str])
+         '[clojure.edn :as edn]
+         '[clojure.string :as str]
+         '[selmer.parser :as selmer]
+         '[selmer.util :refer [without-escaping]])
 
 (def clj-kondo-root
   (-> (System/getProperty "babashka.file") fs/absolutize fs/parent fs/parent str))
@@ -86,13 +89,40 @@
     (sh d "git" "push")
     (ok "homebrew pushed")))
 
+(defn artifact-hash
+  "Returns the sha256 of the download at url as sha256:<base64>.
+  d is the pod-registry dir."
+  [d url]
+  (out d "bb" "-e" (str "(require 'pod-registry.artifact-hash)"
+                        "(println (:hash (pod-registry.artifact-hash/download-info "
+                        (pr-str url) ")))")))
+
+(defn render-manifest
+  "Returns script/pod-manifest.edn rendered for version V with the hash of each artifact.
+  d is the pod-registry dir."
+  [d]
+  (let [template (slurp (str (fs/path clj-kondo-root "script/pod-manifest.edn")))
+        render #(without-escaping (selmer/render template {:version V :hashes %}))
+        urls (map :artifact/url (:pod/artifacts (edn/read-string (render {}))))
+        hashes (into {} (for [url urls
+                              :let [hash (artifact-hash d url)]]
+                          (do (ok (str url " " hash))
+                              [(keyword (str/replace-first (fs/strip-ext (fs/file-name url))
+                                                           (str "clj-kondo-" V "-") ""))
+                               hash])))
+        manifest (render hashes)]
+    (when (some (comp str/blank? :artifact/hash) (:pod/artifacts (edn/read-string manifest)))
+      (die "artifact without hash in manifest"))
+    manifest))
+
 (defn pod []
-  (let [d (repo "pod-registry")]
+  (let [d (repo "pod-registry")
+        manifest (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn")]
     (sh d "git" "pull" "--rebase")                       ; shared repo: pull first
-    (sh d "bb" "script/upgrade-manifest.clj" "clj-kondo/clj-kondo" V)
+    (fs/create-dirs (fs/parent manifest))
+    (spit (str manifest) (render-manifest d))
+    (ok (str "manifest " V " written"))
     (sh d "bb" "script/derive-manifests.clj")            ; regenerates README table
-    (if (fs/exists? (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn"))
-      (ok (str "manifest " V " created")) (die "manifest not created"))
     (sh d "git" "add" (str "manifests/clj-kondo/clj-kondo/" V) "README.md")
     (commit! d "clj-kondo")
     (sh d "git" "push")
