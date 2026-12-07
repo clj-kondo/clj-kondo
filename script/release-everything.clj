@@ -15,7 +15,9 @@
          '[babashka.http-client :as http]
          '[babashka.process :refer [shell]]
          '[cheshire.core :as json]
+         '[clojure.edn :as edn]
          '[clojure.string :as str])
+(import '[java.util.regex Pattern])
 
 (def clj-kondo-root
   (-> (System/getProperty "babashka.file") fs/absolutize fs/parent fs/parent str))
@@ -86,13 +88,31 @@
     (sh d "git" "push")
     (ok "homebrew pushed")))
 
+(defn set-artifact-hashes!
+  "Writes the sha256 of each artifact download in manifest to its :artifact/hash.
+  d is the pod-registry dir."
+  [d manifest]
+  (doseq [url (map :artifact/url (:pod/artifacts (edn/read-string (slurp manifest))))]
+    (let [hash (out d "bb" "-e" (str "(require 'pod-registry.artifact-hash)"
+                                     "(println (:hash (pod-registry.artifact-hash/download-info "
+                                     (pr-str url) ")))"))]
+      (replace-in-file! manifest
+                        (re-pattern (str "(?m)^( *):artifact/url " (Pattern/quote (pr-str url))
+                                         "\n(?: *:artifact/hash \"[^\"]*\"\n)?"))
+                        (fn [[_ indent]]
+                          (str indent ":artifact/url " (pr-str url) "\n"
+                               indent ":artifact/hash " (pr-str hash) "\n")))
+      (ok (str url " " hash)))))
+
 (defn pod []
-  (let [d (repo "pod-registry")]
+  (let [d (repo "pod-registry")
+        manifest (str (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn"))]
     (sh d "git" "pull" "--rebase")                       ; shared repo: pull first
     (sh d "bb" "script/upgrade-manifest.clj" "clj-kondo/clj-kondo" V)
-    (sh d "bb" "script/derive-manifests.clj")            ; regenerates README table
-    (if (fs/exists? (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn"))
+    (if (fs/exists? manifest)
       (ok (str "manifest " V " created")) (die "manifest not created"))
+    (set-artifact-hashes! d manifest)                    ; copied hashes belong to the previous version
+    (sh d "bb" "script/derive-manifests.clj")            ; regenerates README table
     (sh d "git" "add" (str "manifests/clj-kondo/clj-kondo/" V) "README.md")
     (commit! d "clj-kondo")
     (sh d "git" "push")
