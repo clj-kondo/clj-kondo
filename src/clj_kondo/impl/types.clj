@@ -828,7 +828,7 @@
                          (identical? :keys (:op (first ts))))
                     (assoc tags i (first ts))
                     :else
-                    (assoc tags i {:op :and :specs ts})))
+                    (assoc tags i {:op :and :specs ts :id (gensym)})))
                 tags)))
           (vec arg-tags)
           simple-params))
@@ -836,42 +836,147 @@
 (defn inferred-and? [s]
   (and (map? s) (identical? :and (:op s))))
 
-(declare resolve-inferred-spec)
+(defn arg-spec-key [c]
+  [(:base-lang c) (:lang c) (:ns c) (:name c) (:arity c) (:arg-idx c)])
 
-(defn resolve-deferred-arg-spec
-  "Resolves one {:op :arg-spec-of ..} constraint via the callee's :args in
-  idacs, which may itself be inferred, so inference chains through user fns.
-  Nil when the callee or its spec is unknown, or when the chain recurs into
-  `seen`."
-  [idacs c seen]
-  (let [k [(:ns c) (:name c) (:arity c) (:arg-idx c)]]
-    (when-not (contains? seen k)
-      (when-let [called-fn (utils/resolve-call* idacs c (:ns c) (:name c))]
-        (when-let [s (args-spec-from-arities (:arities called-fn) (:arity c))]
-          (let [s (get s (:arg-idx c))]
-            (cond (keyword? s) (desugar-nilable s)
-                  (set? s) s
-                  (and (map? s) (identical? :keys (:op s))) s
-                  (inferred-and? s)
-                  (resolve-inferred-spec idacs s (conj seen k)))))))))
+(defn deferred? [c]
+  (and (map? c) (identical? :arg-spec-of (:op c))))
+
+(defn callee-arg-spec
+  "Returns the spec of the callee arg that constraint c points to, via the
+  callee's :args in idacs, or nil if the callee or its spec is unknown. An
+  inferred spec is returned unresolved."
+  [idacs c]
+  (when-let [called-fn (utils/resolve-call* idacs c (:ns c) (:name c))]
+    (when-let [s (args-spec-from-arities (:arities called-fn) (:arity c))]
+      (let [s (get s (:arg-idx c))]
+        (cond (keyword? s) (desugar-nilable s)
+              (set? s) s
+              (and (map? s) (identical? :keys (:op s))) s
+              (inferred-and? s) s)))))
+
+(defn intersect-specs
+  "Intersects the specs in ts, skipping nil, or returns ::conflict if they
+  conflict. Stops at the first conflict."
+  [ts]
+  (reduce (fn [acc t]
+            (if t
+              (or (intersect acc t)
+                  (reduced ::conflict))
+              acc))
+          nil ts))
+
+(defn constraint-specs
+  "Returns the spec of each constraint in specs. A deferred constraint
+  counts as (deferred-value c), any other map as nil."
+  [specs deferred-value]
+  (map (fn [c]
+         (cond (keyword? c) c
+               (set? c) c
+               (deferred? c) (deferred-value c)))
+       specs))
+
+(defn new-memo []
+  (volatile! {:next-index 0 :index {} :low {} :stack [] :on-stack #{}
+              :specs {} :results {} :ids {}}))
+
+(defn node-key
+  "Returns the key of deferred constraint c in memo state m.
+  The key is the :id of the inferred spec that c refers to, if c was
+  resolved before.
+  Constraints that refer to the same inferred spec share that key."
+  [m c]
+  (let [ck (arg-spec-key c)]
+    (get (:ids m) ck ck)))
+
+(declare visit!)
+
+(defn visit-edge!
+  "Visits the key of deferred constraint c from key k, then lowers the low
+  link of k."
+  [idacs memo k c]
+  (let [m @memo
+        ck (node-key m c)]
+    (cond
+      (contains? (:results m) ck) nil
+      (contains? (:on-stack m) ck)
+      (vswap! memo update-in [:low k] min (get-in m [:index ck]))
+      :else
+      (let [s (callee-arg-spec idacs c)]
+        (if (inferred-and? s)
+          (let [sk (:id s)]
+            (vswap! memo assoc-in [:ids ck] sk)
+            (cond
+              (contains? (:results m) sk) nil
+              (contains? (:on-stack m) sk)
+              (vswap! memo update-in [:low k] min (get-in m [:index sk]))
+              :else
+              (do (visit! idacs memo sk s)
+                  (let [m @memo]
+                    (when-not (contains? (:results m) sk)
+                      (vswap! memo update-in [:low k] min (get-in m [:low sk])))))))
+          (vswap! memo assoc-in [:results ck] s))))))
+
+(defn visit!
+  "Visits key k with inferred spec s in Tarjan's strongly connected
+  components algorithm. If k is the root of a component, resolves the keys
+  of the component.
+  The local spec of a key intersects its concrete constraints with the
+  resolved specs of the keys outside the component that it refers to.
+  A key with a conflicting local spec resolves to nil.
+  The other keys resolve to the intersection of their local specs.
+  If that intersection conflicts, each of them resolves to its own local
+  spec."
+  [idacs memo k s]
+  (let [i (:next-index @memo)
+        specs (:specs s)]
+    (vswap! memo (fn [m]
+                   (-> m
+                       (update :next-index inc)
+                       (assoc-in [:index k] i)
+                       (assoc-in [:low k] i)
+                       (update :stack conj k)
+                       (update :on-stack conj k)
+                       (assoc-in [:specs k] specs))))
+    (doseq [c specs
+            :when (deferred? c)]
+      (visit-edge! idacs memo k c))
+    (let [m @memo]
+      (when (== i (get-in m [:low k]))
+        (let [stack (:stack m)
+              pos (.indexOf ^java.util.List stack k)
+              members (subvec stack pos)
+              member? (set members)
+              results (:results m)
+              outside (fn [c]
+                        (let [ck (node-key m c)]
+                          (when-not (member? ck)
+                            (get results ck))))
+              locals (mapv #(intersect-specs
+                             (constraint-specs (get-in m [:specs %]) outside))
+                           members)
+              t (intersect-specs (remove #(identical? ::conflict %) locals))]
+          (vswap! memo (fn [m]
+                         (-> m
+                             (assoc :stack (subvec stack 0 pos))
+                             (update :on-stack #(reduce disj % members))
+                             (update :results
+                                     #(reduce (fn [r [mk local]]
+                                                (assoc r mk (cond (identical? ::conflict local) nil
+                                                                  (identical? ::conflict t) local
+                                                                  :else t)))
+                                              % (map vector members locals)))))))))))
 
 (defn resolve-inferred-spec
-  "Resolves an inferred :args entry {:op :and :specs ..} to a concrete spec, or
-  nil when nothing is provable."
-  [idacs {:keys [specs]} seen]
-  (reduce
-   (fn [acc c]
-     (let [t (cond (keyword? c) c
-                   (set? c) c
-                   (identical? :arg-spec-of (:op c))
-                   (resolve-deferred-arg-spec idacs c seen))]
-       (if t
-         (or (intersect acc t)
-             ;; conflicting constraints prove nothing
-             (reduced nil))
-         ;; an unresolvable constraint contributes nothing
-         acc)))
-   nil specs))
+  "Resolves inferred :args entry s, a map {:op :and :specs ..}, to a concrete
+  spec, or nil if nothing is provable.
+  A fn and the callers of the fn get the same spec.
+  memo is a volatile from new-memo."
+  [idacs s memo]
+  (let [k (:id s)]
+    (when-not (contains? (:results @memo) k)
+      (visit! idacs memo k s))
+    (get (:results @memo) k)))
 
 (defn trim-trailing-nils
   "Trailing nils check nothing, missing slots neither."
@@ -886,7 +991,7 @@
   normalizes, returning nil when nothing checkable is left. Runs when syncing
   the cache, so both linting and the cache only see the plain spec
   vocabulary, which older versions read fine."
-  [idacs arity-data]
+  [idacs memo arity-data]
   (let [ret (:ret arity-data)
         arity-data (if ret
                      (let [t (type-utils/resolve-arg-type idacs ret)]
@@ -900,7 +1005,7 @@
                                   (if (some inferred-and? args)
                                     (mapv (fn [s]
                                             (if (inferred-and? s)
-                                              (resolve-inferred-spec idacs s #{})
+                                              (resolve-inferred-spec idacs s memo)
                                               s))
                                           args)
                                     args))]
@@ -914,8 +1019,9 @@
 (defn resolve-types
   "Resolves the :ret and inferred :args of every var's arities in `ns-data` in
   one walk, dropping arities and vars left empty. Runs when syncing the
-  cache."
-  [idacs ns-data]
+  cache. memo is a volatile from new-memo, shared by the namespaces of one
+  sync."
+  [idacs memo ns-data]
   (persistent!
    (reduce-kv
     (fn [m k v]
@@ -924,7 +1030,7 @@
                 (let [new-arities
                       (persistent!
                        (reduce-kv (fn [as arity arity-data]
-                                    (if-let [a (resolve-arity idacs arity-data)]
+                                    (if-let [a (resolve-arity idacs memo arity-data)]
                                       (assoc! as arity a)
                                       (dissoc! as arity)))
                                   (transient {})
@@ -935,6 +1041,14 @@
                 v)))
     (transient {})
     ns-data)))
+
+(defn resolve-types-fn
+  "Returns a fn of ns-data that calls resolve-types with idacs.
+  The calls of the fn share one memo."
+  [idacs]
+  (let [memo (new-memo)]
+    (fn [ns-data]
+      (resolve-types idacs memo ns-data))))
 
 (defn tag->label [x]
   (let [label-fn #(or (label %) (name %))
