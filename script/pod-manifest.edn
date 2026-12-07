@@ -1,0 +1,32 @@
+{:pod/name borkdude/clj-kondo
+ :pod/description "A static analyzer and linter for Clojure code that sparks joy"
+ :pod/version "{{version}}"
+ :pod/license ""
+ :pod/example "examples/clj-kondo.clj"
+ :pod/language "clojure"
+ :pod/artifacts
+ [{:os/name "Mac.*"
+   :os/arch "aarch64"
+   :artifact/url "https://github.com/clj-kondo/clj-kondo/releases/download/v{{version}}/clj-kondo-{{version}}-macos-aarch64.zip"
+   :artifact/hash "{{hashes.macos-aarch64}}"
+   :artifact/executable "clj-kondo"}
+  {:os/name "Mac.*"
+   :os/arch "x86_64"
+   :artifact/url "https://github.com/clj-kondo/clj-kondo/releases/download/v{{version}}/clj-kondo-{{version}}-macos-amd64.zip"
+   :artifact/hash "{{hashes.macos-amd64}}"
+   :artifact/executable "clj-kondo"}
+  {:os/name "Linux.*"
+   :os/arch "aarch64"
+   :artifact/url "https://github.com/clj-kondo/clj-kondo/releases/download/v{{version}}/clj-kondo-{{version}}-linux-aarch64.zip"
+   :artifact/hash "{{hashes.linux-aarch64}}"
+   :artifact/executable "clj-kondo"}
+  {:os/name "Linux.*"
+   :os/arch "amd64"
+   :artifact/url "https://github.com/clj-kondo/clj-kondo/releases/download/v{{version}}/clj-kondo-{{version}}-linux-static-amd64.zip"
+   :artifact/hash "{{hashes.linux-static-amd64}}"
+   :artifact/executable "clj-kondo"}
+  {:os/name "Windows.*"
+   :os/arch "amd64"
+   :artifact/url "https://github.com/clj-kondo/clj-kondo/releases/download/v{{version}}/clj-kondo-{{version}}-windows-amd64.zip"
+   :artifact/hash "{{hashes.windows-amd64}}"
+   :artifact/executable "clj-kondo.exe"}]}

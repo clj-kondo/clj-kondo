@@ -16,8 +16,9 @@
          '[babashka.process :refer [shell]]
          '[cheshire.core :as json]
          '[clojure.edn :as edn]
-         '[clojure.string :as str])
-(import '[java.util.regex Pattern])
+         '[clojure.string :as str]
+         '[selmer.parser :as selmer]
+         '[selmer.util :refer [without-escaping]])
 
 (def clj-kondo-root
   (-> (System/getProperty "babashka.file") fs/absolutize fs/parent fs/parent str))
@@ -88,30 +89,39 @@
     (sh d "git" "push")
     (ok "homebrew pushed")))
 
-(defn set-artifact-hashes!
-  "Writes the sha256 of each artifact download in manifest to its :artifact/hash.
+(defn artifact-hash
+  "Returns the sha256 of the download at url as sha256:<base64>.
   d is the pod-registry dir."
-  [d manifest]
-  (doseq [url (map :artifact/url (:pod/artifacts (edn/read-string (slurp manifest))))]
-    (let [hash (out d "bb" "-e" (str "(require 'pod-registry.artifact-hash)"
-                                     "(println (:hash (pod-registry.artifact-hash/download-info "
-                                     (pr-str url) ")))"))]
-      (replace-in-file! manifest
-                        (re-pattern (str "(?m)^( *):artifact/url " (Pattern/quote (pr-str url))
-                                         "\n(?: *:artifact/hash \"[^\"]*\"\n)?"))
-                        (fn [[_ indent]]
-                          (str indent ":artifact/url " (pr-str url) "\n"
-                               indent ":artifact/hash " (pr-str hash) "\n")))
-      (ok (str url " " hash)))))
+  [d url]
+  (out d "bb" "-e" (str "(require 'pod-registry.artifact-hash)"
+                        "(println (:hash (pod-registry.artifact-hash/download-info "
+                        (pr-str url) ")))")))
+
+(defn render-manifest
+  "Returns script/pod-manifest.edn rendered for version V with the hash of each artifact.
+  d is the pod-registry dir."
+  [d]
+  (let [template (slurp (str (fs/path clj-kondo-root "script/pod-manifest.edn")))
+        render #(without-escaping (selmer/render template {:version V :hashes %}))
+        urls (map :artifact/url (:pod/artifacts (edn/read-string (render {}))))
+        hashes (into {} (for [url urls
+                              :let [hash (artifact-hash d url)]]
+                          (do (ok (str url " " hash))
+                              [(keyword (str/replace-first (fs/strip-ext (fs/file-name url))
+                                                           (str "clj-kondo-" V "-") ""))
+                               hash])))
+        manifest (render hashes)]
+    (when (some (comp str/blank? :artifact/hash) (:pod/artifacts (edn/read-string manifest)))
+      (die "artifact without hash in manifest"))
+    manifest))
 
 (defn pod []
   (let [d (repo "pod-registry")
-        manifest (str (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn"))]
+        manifest (fs/path d "manifests/clj-kondo/clj-kondo" V "manifest.edn")]
     (sh d "git" "pull" "--rebase")                       ; shared repo: pull first
-    (sh d "bb" "script/upgrade-manifest.clj" "clj-kondo/clj-kondo" V)
-    (if (fs/exists? manifest)
-      (ok (str "manifest " V " created")) (die "manifest not created"))
-    (set-artifact-hashes! d manifest)                    ; copied hashes belong to the previous version
+    (fs/create-dirs (fs/parent manifest))
+    (spit (str manifest) (render-manifest d))
+    (ok (str "manifest " V " written"))
     (sh d "bb" "script/derive-manifests.clj")            ; regenerates README table
     (sh d "git" "add" (str "manifests/clj-kondo/clj-kondo/" V) "README.md")
     (commit! d "clj-kondo")
