@@ -1251,7 +1251,7 @@
                     ;; a number spec also takes the other number types at runtime
                     (is-a? (unnil s) :number)
                     (some #(implies? % s) proven))
-        (findings/reg-finding! ctx
+        (findings/reg-finding! (assoc ctx :config (:config call))
                                {:filename (:filename ctx)
                                 :row (:row a)
                                 :col (:col a)

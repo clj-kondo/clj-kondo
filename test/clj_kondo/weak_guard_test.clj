@@ -156,6 +156,18 @@
   (testing ":weak-guard :off silences the warning"
     (is (empty? (lint! "(defn f [x] (if (coll? x) (assoc x :a 1) x))"
                        (assoc-in config [:linters :weak-guard :level] :off)))))
+  (testing ":weak-guard :off in ns metadata silences the warning"
+    (is (empty? (lint! "(ns foo {:clj-kondo/config '{:linters {:weak-guard {:level :off}}}})
+(defn f [x] (if (coll? x) (assoc x :a 1) x))" config))))
+  (testing ":weak-guard :off in :config-in-ns silences the warning"
+    (is (empty? (lint! "(ns foo)
+(defn f [x] (if (coll? x) (assoc x :a 1) x))"
+                       (assoc config :config-in-ns '{foo {:linters {:weak-guard {:level :off}}}})))))
+  (testing ":weak-guard :error in ns metadata sets the level"
+    (assert-submaps2
+     '({:file "<stdin>", :row 2, :col 34, :level :error})
+     (lint! "(ns foo {:clj-kondo/config '{:linters {:weak-guard {:level :error}}}})
+(defn f [x] (if (coll? x) (assoc x :a 1) x))" config)))
   (testing ":type-mismatch :off disables the linter"
     (is (empty? (lint! "(defn f [x] (if (coll? x) (assoc x :a 1) x))"
                        {:linters {:type-mismatch {:level :off}}})))))
