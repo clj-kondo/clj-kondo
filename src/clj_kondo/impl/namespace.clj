@@ -579,7 +579,10 @@
 
    Returns false if `sym` is shadowed/redefined/referred/excluded, true
    otherwise. Caller is responsible for confirming `sym` IS actually a core
-   var to begin with - this helper does not consult `var-info/core-sym?`."
+   var to begin with - this helper does not consult `var-info/core-sym?`.
+
+   `ns` is the current namespace, or the namespace of ctx if absent.
+   A bare class symbol is checked the same way."
   ([ctx sym]
    (core-symbol-in-scope? ctx (get-namespace ctx (:base-lang ctx) (ns-lang ctx) (-> ctx :ns :name)) sym))
   ([ctx ns sym]
