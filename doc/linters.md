@@ -2811,7 +2811,7 @@ Clojure namespaces.
 
 A check that tells collection kinds apart can also trigger this linter. E.g. `(if (sequential? x) (peek x) x)` warns, since a lazy seq is sequential and `peek` expects a list or vector.
 
-A condition with more than one check, e.g. `(and (coll? x) (record? x))`, and a call nested deeper in the branch are not linted.
+A condition with more than one check, e.g. `(and (coll? x) (record? x))`, a `when` with more than one body form and a call nested deeper in the branch are not linted.
 
 ### Underscore in namespace
 

@@ -22,9 +22,10 @@
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 67, :level :warning,
         :message "Guard checks IMeta, but alter-meta! expects IReference."}
-       {:file "<stdin>", :row 1, :col 94, :level :warning,
+       {:file "<stdin>", :row 2, :col 67, :level :warning,
         :message "Guard checks IMeta, but reset-meta! expects IReference."})
-     (lint! "(defn f [x m] (when (instance? clojure.lang.IMeta x) (alter-meta! x assoc :a m) (reset-meta! x m)))" config)))
+     (lint! "(defn f [x m] (when (instance? clojure.lang.IMeta x) (alter-meta! x assoc :a m)))
+(defn g [x m] (when (instance? clojure.lang.IMeta x) (reset-meta! x m)))" config)))
   (testing "instance? IObj allows with-meta"
     (is (empty? (lint! "(defn f [x m] (if (instance? clojure.lang.IObj x) (with-meta x m) x))" config))))
   (testing "instance? IReference allows alter-meta!"
@@ -44,9 +45,10 @@
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 61, :level :warning,
         :message "Guard checks IDeref, but reset! expects atom."}
-       {:file "<stdin>", :row 1, :col 73, :level :warning,
+       {:file "<stdin>", :row 2, :col 60, :level :warning,
         :message "Guard checks IDeref, but swap! expects atom."})
-     (lint! "(defn f [x] (when (instance? clojure.lang.IDeref x) (reset! x 1) (swap! x inc)))" config)))
+     (lint! "(defn f [x] (when (instance? clojure.lang.IDeref x) (reset! x 1)))
+(defn g [x] (when (instance? clojure.lang.IDeref x) (swap! x inc)))" config)))
   (testing "instance? IAtom allows reset!"
     (is (empty? (lint! "(defn f [x] (when (instance? clojure.lang.IAtom x) (reset! x 1)))" config)))))
 
@@ -75,6 +77,8 @@
   (testing "coll? allows assoc in a nested call, do and let"
     (is (empty? (lint! "(defn f [x] (when (coll? x) (prn (assoc x :a 1)) (let [y 1] (assoc x :a y))))
 (defn g [x] (if (coll? x) (do (prn x) (assoc x :a 1)) x))" config))))
+  (testing "when with two body forms allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) (assert (map? x)) (assoc x :a 1)))" config))))
   (testing "coll? allows assoc in a later and arg"
     (is (empty? (lint! "(defn f [x] (and (coll? x) (assoc x :a 1)))" config))))
   (testing "map? and coll? in either order allow assoc"

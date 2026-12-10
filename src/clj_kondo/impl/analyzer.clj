@@ -3073,7 +3073,8 @@
         "Missing body in when"))
       (analyze-children (in-branch-ctx
                          (-> (narrow-bindings ctx narrowings)
-                             (with-guard condition narrowings)))
+                             ;; a guard applies to a single body form
+                             (with-guard condition (when-not (next body) narrowings))))
                         body false))))
 
 (defn analyze-clojure-string-replace [ctx expr]
