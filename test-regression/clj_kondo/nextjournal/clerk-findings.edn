@@ -17,4 +17,15 @@
   :end-col 52,
   :langs (),
   :message "Redundant fn wrapper",
-  :row 67}]
+  :row 67}
+ {:end-row 477,
+  :type :single-operand-comparison,
+  :level :warning,
+  :filename
+  "test-regression/checkouts/clerk/test/nextjournal/clerk/viewer_test.clj",
+  :col 11,
+  :end-col 26,
+  :langs (),
+  :message
+  "Single operand use of clojure.core/distinct? is always true",
+  :row 477}]

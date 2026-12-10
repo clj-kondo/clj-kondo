@@ -320,7 +320,7 @@
         core-ns (utils/one-of ns-nm [clojure.core cljs.core])]
     (when core-ns
       (let [fn-name (:name call)
-            const-true (utils/one-of fn-name [= > < >= <= ==])
+            const-true (utils/one-of fn-name [= > < >= <= == distinct?])
             const-false (= 'not= fn-name)]
         (when (and (or const-true const-false)
                    (= 1 (:arity call)))

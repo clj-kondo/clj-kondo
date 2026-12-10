@@ -18,7 +18,7 @@
 
   (testing "test linting comparison operators with single operand"
     (doseq [lang ["clj" "cljs"]
-            op ["=" ">" "<" ">=" "<=" "=="]
+            op ["=" ">" "<" ">=" "<=" "==" "distinct?"]
             :let [errors (lint! (str "(" op " 1)") "--lang" lang)]]
       (is (= 1 (count errors)))
       (is (= (format "Single operand use of %s.core/%s is always true"
@@ -31,11 +31,14 @@
   (testing "test linting single operand comparison in threading macros"
     (is (seq (lint! "(-> 10 (>))")))
     (is (seq (lint! "(->> 10 (>))")))
+    (is (seq (lint! "(-> 10 (distinct?))")))
     (is (seq (lint! "(def x 11)(->> x (+ 1) (>))"))))
 
   (testing "test linting single operand comparison for valid expressions"
     (doseq [expr ["(= 1 2)"
                   "(= (== 1 2) false)"
+                  "(distinct? 1 2)"
+                  "(apply distinct? [1 1])"
                   "(-> 10 (> 20))"
                   "(->> 10 (< 20))"
                   "(def x 11)(->> x (+ 1) (> 2))"]]
