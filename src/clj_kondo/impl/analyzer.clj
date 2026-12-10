@@ -2825,16 +2825,14 @@
         (when-let [t (get table nm)]
           (when (if nsym
                   (= 'cljs.core (get (:qualify-ns ns) nsym nsym))
-                  (namespace/core-symbol-in-scope? ctx nm))
+                  (namespace/core-symbol-in-scope? ctx ns nm))
             t)))
       (when (and (= 'instance? fsym)
                  (nil? (namespace csym)))
         (get types/class->tag
              (if (str/includes? (name csym) ".")
                csym
-               (when-not (or (contains? (:bindings ctx) csym)
-                             (contains? (:vars ns) csym)
-                             (contains? (:referred-vars ns) csym))
+               (when (namespace/core-symbol-in-scope? ctx ns csym)
                  (if-let [package (get (:imports ns) csym)]
                    (symbol (str package "." csym))
                    (some-> (get var-info/default-import->qname csym) str symbol)))))))))

@@ -580,12 +580,13 @@
    Returns false if `sym` is shadowed/redefined/referred/excluded, true
    otherwise. Caller is responsible for confirming `sym` IS actually a core
    var to begin with - this helper does not consult `var-info/core-sym?`."
-  [ctx sym]
-  (let [ns (get-namespace ctx (:base-lang ctx) (ns-lang ctx) (-> ctx :ns :name))]
-    (and (not (contains? (:bindings ctx) sym))
-         (not (contains? (:referred-vars ns) sym))
-         (not (contains? (:vars ns) sym))
-         (not (contains? (:clojure-excluded ns) sym)))))
+  ([ctx sym]
+   (core-symbol-in-scope? ctx (get-namespace ctx (:base-lang ctx) (ns-lang ctx) (-> ctx :ns :name)) sym))
+  ([ctx ns sym]
+   (and (not (contains? (:bindings ctx) sym))
+        (not (contains? (:referred-vars ns) sym))
+        (not (contains? (:vars ns) sym))
+        (not (contains? (:clojure-excluded ns) sym)))))
 
 (defn next-token [^StringTokenizer st]
   (when (.hasMoreTokens st)
