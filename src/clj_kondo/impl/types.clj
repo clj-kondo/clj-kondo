@@ -114,14 +114,30 @@
 
 (def cljs-type->tag
   "cljs.core types mapped to the type an instance? check proves about its argument."
-  '{Atom :atom Var :var Keyword :keyword Symbol :symbol})
+  '{Atom :atom
+    Var :var
+    Keyword :keyword
+    Symbol :symbol})
 
 (def cljs-protocol->tag
   "cljs.core protocols mapped to the type a satisfies? check proves about its argument."
-  '{IMeta :imeta IWithMeta :iobj IDeref :ideref IReset :atom ISwap :atom
-    ICollection :coll IAssociative :associative IMap :map IVector :vector
-    ISet :set IStack :stack IList :list ISequential :sequential
-    ISeqable :seqable ISeq :seq IFn :ifn ILookup :ilookup})
+  '{IMeta :imeta
+    IWithMeta :iobj
+    IDeref :ideref
+    IReset :atom
+    ISwap :atom
+    ICollection :coll
+    IAssociative :associative
+    IMap :map
+    IVector :vector
+    ISet :set
+    IStack :stack
+    IList :list
+    ISequential :sequential
+    ISeqable :seqable
+    ISeq :seq
+    IFn :ifn
+    ILookup :ilookup})
 
 (def is-a-relations
   {:string #{:char-sequence :seqable}
