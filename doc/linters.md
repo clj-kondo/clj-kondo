@@ -54,6 +54,7 @@ configuration. For general configurations options, go [here](config.md).
     - [Equals true](#equals-true)
     - [File](#file)
     - [Format](#format)
+    - [Guard mismatch](#guard-mismatch)
     - [Def + fn instead of defn](#def--fn-instead-of-defn)
     - [Destructured or binding of same map](#destructured-or-binding-of-same-map)
     - [Inline def](#inline-def)
@@ -142,7 +143,6 @@ configuration. For general configurations options, go [here](config.md).
     - [Unused referred var](#unused-referred-var)
     - [Use](#use)
     - [Warn on reflection](#warn-on-reflection)
-    - [Weak type guard](#weak-type-guard)
     - [Underscore in namespace](#underscore-in-namespace)
 
 <!-- markdown-toc end -->
@@ -978,6 +978,26 @@ e.g. `(= 0.1 x)`. In many cases this can lead to issues due to rounding errors.
 *Example trigger:* `(format "%s" 1 2)`.
 
 *Example message:* `Format string expects 1 arguments instead of 2.`.
+
+### Guard mismatch
+
+*Keyword:* `:guard-mismatch`.
+
+*Description:* warn when a type check on a local proves less than a call on that local in the guarded branch expects. The checks are core type predicates like `coll?`, `instance?` with a `clojure.lang` class and, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The branches are those of `if`, `if-not`, `when`, `cond` and `and`. This linter requires `:type-mismatch` to be enabled.
+
+*Default level:* `:warning`.
+
+*Example triggers:*
+
+``` clojure
+(if (instance? clojure.lang.IMeta x) (with-meta x m) x)
+(if (instance? clojure.lang.IDeref x) (reset! x 1) x)
+(if (coll? x) (assoc x :a 1) x)
+```
+
+*Example message:* `Guard checks IMeta, but with-meta expects IObj.`
+
+*Fix:* check for the type the call expects: `(instance? clojure.lang.IObj x)`, `(instance? clojure.lang.IAtom x)`, `(associative? x)`.
 
 ### Hook
 
@@ -2788,26 +2808,6 @@ namespaces. Defaults to only warning when doing interop.
 
 The value of `:warn-only-on-interop` can be set to `false` to always warn in
 Clojure namespaces.
-
-### Weak type guard
-
-*Keyword:* `:weak-type-guard`.
-
-*Description:* warn when a type check on a local proves less than a call on that local in the guarded branch expects. The checks are core type predicates like `coll?`, `instance?` with a `clojure.lang` class and, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The branches are those of `if`, `if-not`, `when`, `cond` and `and`. This linter requires `:type-mismatch` to be enabled.
-
-*Default level:* `:warning`.
-
-*Example triggers:*
-
-``` clojure
-(if (instance? clojure.lang.IMeta x) (with-meta x m) x)
-(if (instance? clojure.lang.IDeref x) (reset! x 1) x)
-(if (coll? x) (assoc x :a 1) x)
-```
-
-*Example message:* `Guard checks IMeta, but with-meta expects IObj.`
-
-*Fix:* check for the type the call expects: `(instance? clojure.lang.IObj x)`, `(instance? clojure.lang.IAtom x)`, `(associative? x)`.
 
 ### Underscore in namespace
 

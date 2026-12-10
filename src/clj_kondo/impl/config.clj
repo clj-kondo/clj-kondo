@@ -112,7 +112,7 @@
               :case-quoted-test {:level :warning}
               :case-symbol-test {:level :off}
               :type-mismatch {:level :error}
-              :weak-type-guard {:level :warning}
+              :guard-mismatch {:level :warning}
               :missing-docstring {:level :off}
               :docstring-blank {:level :warning}
               :docstring-no-summary {:level :off}

@@ -1205,7 +1205,7 @@
                (is-a? t (unnil s))))))
 
 (defn lint-guard!
-  "Registers a :weak-type-guard finding if arg `a` is a guarded local and none of its guards implies spec `s`.
+  "Registers a :guard-mismatch finding if arg `a` is a guarded local and none of its guards implies spec `s`.
   `s` is a keyword or a set of keywords."
   [ctx call s a]
   (when-let [guards (:guards a)]
@@ -1225,7 +1225,7 @@
                                 :col (:col a)
                                 :end-row (:end-row a)
                                 :end-col (:end-col a)
-                                :type :weak-type-guard
+                                :type :guard-mismatch
                                 :message (str "Guard checks " (str/join " and " (sort (map tag->label guards)))
                                               ", but " (:name call) " expects " (tag->label s) ".")})))))
 
