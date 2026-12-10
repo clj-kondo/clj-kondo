@@ -86,17 +86,30 @@
 
 (def class->tag
   "JVM classes mapped to the type an instance? check proves about its argument."
-  '{clojure.lang.IMeta :imeta clojure.lang.IObj :iobj
-    clojure.lang.IReference :ireference clojure.lang.IDeref :ideref
-    clojure.lang.IAtom :atom clojure.lang.IAtom2 :atom clojure.lang.Atom :atom
-    clojure.lang.Var :var clojure.lang.IPersistentCollection :coll
-    clojure.lang.Associative :associative clojure.lang.IPersistentMap :map
-    clojure.lang.IPersistentVector :vector clojure.lang.IPersistentSet :set
-    clojure.lang.IPersistentStack :stack clojure.lang.IPersistentList :list
-    clojure.lang.Sequential :sequential clojure.lang.Seqable :seqable
-    clojure.lang.ISeq :seq clojure.lang.IFn :ifn clojure.lang.ILookup :ilookup
-    clojure.lang.Keyword :keyword clojure.lang.Symbol :symbol
-    java.lang.String :string java.lang.Number :number
+  '{clojure.lang.IMeta :imeta
+    clojure.lang.IObj :iobj
+    clojure.lang.IReference :ireference
+    clojure.lang.IDeref :ideref
+    clojure.lang.IAtom :atom
+    clojure.lang.IAtom2 :atom
+    clojure.lang.Atom :atom
+    clojure.lang.Var :var
+    clojure.lang.IPersistentCollection :coll
+    clojure.lang.Associative :associative
+    clojure.lang.IPersistentMap :map
+    clojure.lang.IPersistentVector :vector
+    clojure.lang.IPersistentSet :set
+    clojure.lang.IPersistentStack :stack
+    clojure.lang.IPersistentList :list
+    clojure.lang.Sequential :sequential
+    clojure.lang.Seqable :seqable
+    clojure.lang.ISeq :seq
+    clojure.lang.IFn :ifn
+    clojure.lang.ILookup :ilookup
+    clojure.lang.Keyword :keyword
+    clojure.lang.Symbol :symbol
+    java.lang.String :string
+    java.lang.Number :number
     java.lang.CharSequence :char-sequence})
 
 (def cljs-type->tag
