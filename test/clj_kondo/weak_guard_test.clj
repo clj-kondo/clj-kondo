@@ -1,4 +1,4 @@
-(ns clj-kondo.guard-mismatch-test
+(ns clj-kondo.weak-guard-test
   (:require
    [clj-kondo.test-utils :refer [lint! assert-submaps2]]
    [clojure.test :as t :refer [deftest is testing]]))
@@ -149,9 +149,9 @@
      (lint! "(defn f [x m] (if #?(:clj (instance? clojure.lang.IMeta x) :cljs (satisfies? IMeta x)) (with-meta x m) x))" config "--lang" "cljc"))))
 
 (deftest config-test
-  (testing ":guard-mismatch :off silences the warning"
+  (testing ":weak-guard :off silences the warning"
     (is (empty? (lint! "(defn f [x] (if (coll? x) (assoc x :a 1) x))"
-                       (assoc-in config [:linters :guard-mismatch :level] :off)))))
+                       (assoc-in config [:linters :weak-guard :level] :off)))))
   (testing ":type-mismatch :off disables the linter"
     (is (empty? (lint! "(defn f [x] (if (coll? x) (assoc x :a 1) x))"
                        {:linters {:type-mismatch {:level :off}}})))))

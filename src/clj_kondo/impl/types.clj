@@ -208,6 +208,7 @@
    :map #{:sorted-map}
    :set #{:sorted-set}
    :ideref #{:atom :future :var :ifn :iobj :imeta :ireference}
+   ;; a cljs var takes with-meta
    :var #{:iobj}
    :ilookup #{:map :set :sorted-set :sorted-map :coll :seqable :ifn :associative
               :vector :sequential :stack :array :iobj :imeta}
@@ -1236,7 +1237,7 @@
                (is-a? t (unnil s))))))
 
 (defn lint-guard!
-  "Registers a :guard-mismatch finding if arg `a` is a guarded local and its guard does not imply spec `s`.
+  "Registers a :weak-guard finding if arg `a` is a guarded local and its guard does not imply spec `s`.
   `s` is a keyword."
   [ctx call s a]
   (when-let [{t :tag label :label} (:guard a)]
@@ -1256,7 +1257,7 @@
                                 :col (:col a)
                                 :end-row (:end-row a)
                                 :end-col (:end-col a)
-                                :type :guard-mismatch
+                                :type :weak-guard
                                 :message (str "Guard checks " (or label (tag->label t))
                                               ", but " (:name call) " expects " (tag->label s) ".")})))))
 

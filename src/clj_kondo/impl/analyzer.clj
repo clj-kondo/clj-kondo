@@ -2889,7 +2889,7 @@
           ctx narrowings))
 
 (defn with-guard
-  "Returns ctx with :guard set if `condition` is a single type check on a local.
+  "Returns ctx with :guard set if `condition` is a single type check on a local, or ctx without :guard if not.
   `narrowings` are the narrowings of `condition`.
   :guard holds the local, the tag the check proves, a label for the check and the callstack depth."
   [ctx condition narrowings]
@@ -2905,7 +2905,7 @@
                          :label (when (= 3 (count children))
                                   (last (str/split (name (:value (second children))) #"\.")))
                          :depth (count (:callstack ctx))})
-      ctx)))
+      (dissoc ctx :guard))))
 
 (defn analyze-and
   "Analyzes the args of `and`.

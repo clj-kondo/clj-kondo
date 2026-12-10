@@ -13904,7 +13904,7 @@
   :message "namespace goog.object is required but never used",
   :row 13}
  {:end-row 91,
-  :type :guard-mismatch,
+  :type :weak-guard,
   :level :warning,
   :filename "cljs/spec/alpha.cljs",
   :col 15,
@@ -15815,7 +15815,7 @@
   :message "unused binding reader",
   :row 200}
  {:end-row 279,
-  :type :guard-mismatch,
+  :type :weak-guard,
   :level :warning,
   :filename "cljs/tools/reader/reader_types.cljs",
   :col 23,
@@ -27607,7 +27607,7 @@
   :message "unused binding reader",
   :row 198}
  {:end-row 277,
-  :type :guard-mismatch,
+  :type :weak-guard,
   :level :warning,
   :filename
   "inlined/clj_kondo/impl/toolsreader/v1v2v2/cljs/tools/reader/reader_types.cljs",
@@ -28713,7 +28713,7 @@
   :message "unused binding this",
   :row 281}
  {:end-row 293,
-  :type :guard-mismatch,
+  :type :weak-guard,
   :level :warning,
   :filename
   "inlined/clj_kondo/impl/toolsreader/v1v2v2/clojure/tools/reader/reader_types.clj",
