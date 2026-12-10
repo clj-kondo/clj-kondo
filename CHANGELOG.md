@@ -12,6 +12,10 @@ For a list of breaking changes, check [here](#breaking-changes).
 <!-- - [ ] github release (publish the draft manually) -->
 <!-- - [ ] bb script/release-everything.clj -> homebrew, clj-kondo pod, clj-kondo-bb, lein-clj-kondo, post-release bump -->
 
+## Unreleased
+
+- [#2868](https://github.com/clj-kondo/clj-kondo/issues/2868): `:single-operand-comparison`: warn on single-arg `distinct?`. E.g. `(distinct? [1 1])` will warn.
+
 ## 2026.12.07
 
 - [#3077](https://github.com/clj-kondo/clj-kondo/issues/3077): fix exponential lint time when fns pass an argument to shared callees.
