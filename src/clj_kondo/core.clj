@@ -193,6 +193,7 @@
                  :findings findings
                  :deferred-conditions (atom [])
                  :kw-lookups (atom [])
+                 :guard-tests (atom {})
                  :namespaces (atom {})
                  :calls-without-analyzer (atom #{})
                  :analysis analysis

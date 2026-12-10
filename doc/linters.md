@@ -999,6 +999,10 @@ e.g. `(= 0.1 x)`. In many cases this can lead to issues due to rounding errors.
 
 *Fix:* check for the type the call expects: `(instance? clojure.lang.IObj x)`, `(instance? clojure.lang.IAtom x)`, `(associative? x)`.
 
+A check that tells collection kinds apart can also trigger this linter. E.g. `(if (sequential? x) (peek x) x)` warns, since a lazy seq is sequential and `peek` expects a list or vector.
+
+The linter skips a local that is also passed to another predicate, e.g. `(and (coll? x) (record? x))`.
+
 ### Hook
 
 *Keyword:* `:hook`.

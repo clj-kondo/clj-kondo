@@ -208,7 +208,6 @@
    :map #{:sorted-map}
    :set #{:sorted-set}
    :ideref #{:atom :future :var :ifn :iobj :imeta :ireference}
-   ;; a cljs var takes with-meta
    :var #{:iobj}
    :ilookup #{:map :set :sorted-set :sorted-map :coll :seqable :ifn :associative
               :vector :sequential :stack :array :iobj :imeta}
@@ -658,6 +657,16 @@
     ;; (prn (sexpr expr) '-> ret)
     ret))
 
+(defn guard-tests-key [ctx binding]
+  [(:filename ctx) (:lang ctx) binding])
+
+(defn guard-tests
+  "Returns the number of predicate calls analyzed so far with local `binding` as an argument."
+  [ctx binding]
+  (if-let [a (:guard-tests ctx)]
+    (get @a (guard-tests-key ctx binding) 0)
+    0))
+
 (defn add-arg-type-from-expr
   ([ctx expr] (add-arg-type-from-expr ctx expr (expr->tag ctx expr)))
   ([ctx expr arg-tag]
@@ -672,8 +681,16 @@
                  nil))
            b (when (identical? :token (tag expr))
                (get (:bindings ctx) (:value expr)))
-           guards (:guards (meta b))
+           bm (meta b)
+           guards (when (and (:guards bm)
+                             (not (:guards-unknown bm))
+                             (== (:guard-seen bm) (guard-tests ctx b)))
+                    (:guards bm))
            declared (:tag b)]
+       (when-let [tests (and b (:guard-tests ctx))]
+         (let [f (second (first (:callstack ctx)))]
+           (when (and (symbol? f) (str/ends-with? (name f) "?"))
+             (swap! tests update (guard-tests-key ctx b) (fnil inc 0)))))
        (swap! arg-types conj (when arg-tag
                                (cond-> {:tag arg-tag
                                         :row (:row m)
@@ -1235,18 +1252,22 @@
 
 (defn lint-guard!
   "Registers a :guard-mismatch finding if arg `a` is a guarded local and none of its guards implies spec `s`.
-  `s` is a keyword or a set of keywords."
+  `s` is a keyword."
   [ctx call s a]
   (when-let [guards (:guards a)]
-    (let [specs (if (set? s) s [s])
-          proven (cond-> guards (:declared a) (conj (:declared a)))]
-      (when-not (some (fn [e]
-                        (or (not (keyword? e))
-                            (identical? :any (unnil e))
-                            ;; a number spec also takes the other number types at runtime
-                            (is-a? (unnil e) :number)
-                            (some #(implies? % e) proven)))
-                      specs)
+    (let [tags (keys guards)
+          declared (:declared a)
+          proven (cond-> (set tags)
+                   ;; every guard except nil? excludes nil
+                   declared (conj (if (some #(not (identical? :nil %)) tags)
+                                    (unnil declared)
+                                    declared))
+                   ;; a cljs var takes with-meta
+                   (and (identical? :cljs (:lang call)) (contains? guards :var)) (conj :iobj))]
+      (when-not (or (identical? :any (unnil s))
+                    ;; a number spec also takes the other number types at runtime
+                    (is-a? (unnil s) :number)
+                    (some #(implies? % s) proven))
         (findings/reg-finding! ctx
                                {:filename (:filename ctx)
                                 :row (:row a)
@@ -1254,7 +1275,7 @@
                                 :end-row (:end-row a)
                                 :end-col (:end-col a)
                                 :type :guard-mismatch
-                                :message (str "Guard checks " (str/join " and " (sort (map tag->label guards)))
+                                :message (str "Guard checks " (str/join " and " (sort (map (fn [[t l]] (or l (tag->label t))) guards)))
                                               ", but " (:name call) " expects " (tag->label s) ".")})))))
 
 (defn lint-arg-types
@@ -1306,8 +1327,7 @@
                                      ;; the last arg
                                      (recur check-ctx [(some check-ctx [:last :rest])] all-args all-tags)))
                     (vector? s) (recur check-ctx (concat s rest-args-spec) all-args all-tags)
-                    (set? s) (do (if (some #(match? t %) s)
-                                   (lint-guard! ctx call s a)
+                    (set? s) (do (when-not (some #(match? t %) s)
                                    (emit-non-match! ctx s a t))
                                  (recur check-ctx rest-args-spec rest-args rest-tags))
                     (keyword? s)

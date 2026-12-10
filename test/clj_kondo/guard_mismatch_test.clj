@@ -29,6 +29,11 @@
     (is (empty? (lint! "(defn f [x m] (if (instance? clojure.lang.IObj x) (with-meta x m) x))" config))))
   (testing "instance? IReference allows alter-meta!"
     (is (empty? (lint! "(defn f [x m] (when (instance? clojure.lang.IReference x) (alter-meta! x assoc :a m)))" config))))
+  (testing "var? warns on with-meta"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 39, :level :warning,
+        :message "Guard checks var, but with-meta expects IObj."})
+     (lint! "(defn f [x] (when (var? x) (with-meta x {})))" config)))
   (testing "vector? allows with-meta"
     (is (empty? (lint! "(defn f [x m] (if (vector? x) (with-meta x m) x))" config))))
   (testing "a local named IMeta is not a class"
@@ -38,9 +43,9 @@
   (testing "instance? IDeref warns on reset! and swap!"
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 61, :level :warning,
-        :message "Guard checks deref, but reset! expects atom."}
+        :message "Guard checks IDeref, but reset! expects atom."}
        {:file "<stdin>", :row 1, :col 73, :level :warning,
-        :message "Guard checks deref, but swap! expects atom."})
+        :message "Guard checks IDeref, but swap! expects atom."})
      (lint! "(defn f [x] (when (instance? clojure.lang.IDeref x) (reset! x 1) (swap! x inc)))" config)))
   (testing "instance? IAtom allows reset!"
     (is (empty? (lint! "(defn f [x] (when (instance? clojure.lang.IAtom x) (reset! x 1)))" config)))))
@@ -85,7 +90,32 @@
   (testing "a rebound local drops its guard"
     (is (empty? (lint! "(defn f [x] (if (coll? x) (let [x (vec x)] (assoc x 0 1)) x))" config))))
   (testing "a local bound to a map literal allows assoc"
-    (is (empty? (lint! "(let [x {:a 1}] (if (coll? x) (assoc x :b 2) x))" config)))))
+    (is (empty? (lint! "(let [x {:a 1}] (if (coll? x) (assoc x :b 2) x))" config))))
+  (testing "a local bound to a nilable map allows assoc"
+    (is (empty? (lint! "(defn f [x] (let [m (meta x)] (when (coll? m) (assoc m :a 1))))" config))))
+  (testing "coll? allows get and contains?"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) [(get x 0) (contains? x :a)]))" config)))))
+
+(deftest other-predicate-test
+  (testing "record? in the same and allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (and (coll? x) (record? x)) (assoc x :a 1)))" config))))
+  (testing "record? in a nested when allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) (when (record? x) (assoc x :a 1))))" config))))
+  (testing "map? or vector? in a nested when allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) (when (or (map? x) (vector? x)) (assoc x 0 1))))" config))))
+  (testing "assert of map? allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) (assert (map? x)) (assoc x :a 1)))" config))))
+  (testing "not set? and not seq? allow assoc"
+    (is (empty? (lint! "(defn f [x] (when (and (coll? x) (not (set? x)) (not (seq? x))) (assoc x 0 1)))" config))))
+  (testing "instance? java.util.Map allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (and (coll? x) (instance? java.util.Map x)) (assoc x :a 1)))" config))))
+  (testing "a user predicate allows assoc"
+    (is (empty? (lint! "(defn my-map? [x] (map? x)) (defn f [x] (when (and (coll? x) (my-map? x)) (assoc x :a 1)))" config))))
+  (testing "sequential? in a nested when warns on peek"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 57, :level :warning,
+        :message "Guard checks collection and sequential collection, but peek expects stack (list, vector, etc.)."})
+     (lint! "(defn f [x] (when (coll? x) (when (sequential? x) (peek x))))" config))))
 
 (deftest cljs-test
   (testing "satisfies? IMeta warns on with-meta"
@@ -101,10 +131,12 @@
   (testing "satisfies? IDeref warns on reset!"
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 47, :level :warning,
-        :message "Guard checks deref, but reset! expects atom."})
+        :message "Guard checks IDeref, but reset! expects atom."})
      (lint! "(defn f [x] (if (satisfies? IDeref x) (reset! x 1) x))" config "--lang" "cljs")))
   (testing "satisfies? IWithMeta allows with-meta"
     (is (empty? (lint! "(defn f [x m] (if (satisfies? IWithMeta x) (with-meta x m) x))" config "--lang" "cljs"))))
+  (testing "var? allows with-meta"
+    (is (empty? (lint! "(defn f [x] (when (var? x) (with-meta x {})))" config "--lang" "cljs"))))
   (testing "satisfies? IMeta allows alter-meta!"
     (is (empty? (lint! "(defn f [x m] (when (satisfies? IMeta x) (alter-meta! x assoc :a m)))" config "--lang" "cljs"))))
   (testing "a protocol named IMeta in the namespace is not cljs.core/IMeta"
