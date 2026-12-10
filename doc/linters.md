@@ -983,7 +983,7 @@ e.g. `(= 0.1 x)`. In many cases this can lead to issues due to rounding errors.
 
 *Keyword:* `:guard-mismatch`.
 
-*Description:* warn when a type check on a local proves less than a call on that local in the guarded branch expects. The checks are core type predicates like `coll?`, `instance?` with a `clojure.lang` class and, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The branches are those of `if`, `if-not`, `when`, `cond` and `and`. This linter requires `:type-mismatch` to be enabled.
+*Description:* warn when a type check on a local proves less than the guarded call on that local expects. The condition of `if`, `if-not`, `when` or a `cond` clause must be a single check on the local: a core type predicate like `coll?`, `instance?` with a `clojure.lang` class or, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The local must be a direct argument of the guarded expression. This linter requires `:type-mismatch` to be enabled.
 
 *Default level:* `:warning`.
 
@@ -1001,7 +1001,7 @@ e.g. `(= 0.1 x)`. In many cases this can lead to issues due to rounding errors.
 
 A check that tells collection kinds apart can also trigger this linter. E.g. `(if (sequential? x) (peek x) x)` warns, since a lazy seq is sequential and `peek` expects a list or vector.
 
-The linter skips a local that is also passed to another predicate, e.g. `(and (coll? x) (record? x))`.
+A condition with more than one check, e.g. `(and (coll? x) (record? x))`, and a call nested deeper in the branch are not linted.
 
 ### Hook
 

@@ -72,10 +72,11 @@
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 40, :level :warning})
      (lint! "(defn f [x] (if-not (coll? x) x (assoc x :a 1)))" config)))
-  (testing "coll? warns on assoc in a later and arg"
-    (assert-submaps2
-     '({:file "<stdin>", :row 1, :col 35, :level :warning})
-     (lint! "(defn f [x] (and (coll? x) (assoc x :a 1)))" config)))
+  (testing "coll? allows assoc in a nested call, do and let"
+    (is (empty? (lint! "(defn f [x] (when (coll? x) (prn (assoc x :a 1)) (let [y 1] (assoc x :a y))))
+(defn g [x] (if (coll? x) (do (prn x) (assoc x :a 1)) x))" config))))
+  (testing "coll? allows assoc in a later and arg"
+    (is (empty? (lint! "(defn f [x] (and (coll? x) (assoc x :a 1)))" config))))
   (testing "map? and coll? in either order allow assoc"
     (is (empty? (lint! "(defn f [x] (if (and (coll? x) (map? x)) (assoc x :a 1) x))
 (defn g [x] (if (and (map? x) (coll? x)) (assoc x :a 1) x))" config))))
@@ -103,18 +104,18 @@
     (is (empty? (lint! "(defn f [x] (when (coll? x) (when (record? x) (assoc x :a 1))))" config))))
   (testing "map? or vector? in a nested when allows assoc"
     (is (empty? (lint! "(defn f [x] (when (coll? x) (when (or (map? x) (vector? x)) (assoc x 0 1))))" config))))
-  (testing "assert of map? allows assoc"
-    (is (empty? (lint! "(defn f [x] (when (coll? x) (assert (map? x)) (assoc x :a 1)))" config))))
   (testing "not set? and not seq? allow assoc"
     (is (empty? (lint! "(defn f [x] (when (and (coll? x) (not (set? x)) (not (seq? x))) (assoc x 0 1)))" config))))
   (testing "instance? java.util.Map allows assoc"
     (is (empty? (lint! "(defn f [x] (when (and (coll? x) (instance? java.util.Map x)) (assoc x :a 1)))" config))))
+  (testing "a non-predicate call in the same and allows assoc"
+    (is (empty? (lint! "(defn f [x] (when (and (coll? x) (:k x)) (assoc x :a 1)))" config))))
   (testing "a user predicate allows assoc"
     (is (empty? (lint! "(defn my-map? [x] (map? x)) (defn f [x] (when (and (coll? x) (my-map? x)) (assoc x :a 1)))" config))))
   (testing "sequential? in a nested when warns on peek"
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 57, :level :warning,
-        :message "Guard checks collection and sequential collection, but peek expects stack (list, vector, etc.)."})
+        :message "Guard checks sequential collection, but peek expects stack (list, vector, etc.)."})
      (lint! "(defn f [x] (when (coll? x) (when (sequential? x) (peek x))))" config))))
 
 (deftest cljs-test

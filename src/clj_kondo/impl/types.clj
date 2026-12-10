@@ -657,16 +657,6 @@
     ;; (prn (sexpr expr) '-> ret)
     ret))
 
-(defn guard-tests-key [ctx binding]
-  [(:filename ctx) (:lang ctx) binding])
-
-(defn guard-tests
-  "Returns the number of predicate calls analyzed so far with local `binding` as an argument."
-  [ctx binding]
-  (if-let [a (:guard-tests ctx)]
-    (get @a (guard-tests-key ctx binding) 0)
-    0))
-
 (defn add-arg-type-from-expr
   ([ctx expr] (add-arg-type-from-expr ctx expr (expr->tag ctx expr)))
   ([ctx expr arg-tag]
@@ -679,18 +669,13 @@
                  :keyword (when (utils/keyword-node? expr) (map-key ctx expr))
                  :string (utils/string-from-token expr)
                  nil))
-           b (when (identical? :token (tag expr))
-               (get (:bindings ctx) (:value expr)))
-           bm (meta b)
-           guards (when (and (:guards bm)
-                             (not (:guards-unknown bm))
-                             (== (:guard-seen bm) (guard-tests ctx b)))
-                    (:guards bm))
-           declared (:tag b)]
-       (when-let [tests (and b (:guard-tests ctx))]
-         (let [f (second (first (:callstack ctx)))]
-           (when (and (symbol? f) (str/ends-with? (name f) "?"))
-             (swap! tests update (guard-tests-key ctx b) (fnil inc 0)))))
+           guard (when-let [g (:guard ctx)]
+                   ;; only a direct argument of the guarded expression
+                   (when (and (identical? :token (tag expr))
+                              (= (:sym g) (:value expr))
+                              (== (inc (:depth g)) (count (:callstack ctx))))
+                     g))
+           declared (when guard (:tag (get (:bindings ctx) (:sym guard))))]
        (swap! arg-types conj (when arg-tag
                                (cond-> {:tag arg-tag
                                         :row (:row m)
@@ -698,9 +683,9 @@
                                         :end-row (:end-row m)
                                         :end-col (:end-col m)}
                                  (some? v) (assoc :value v)
-                                 ;; a declared tag that is not a keyword may prove more than the guards
-                                 (and guards (or (nil? declared) (keyword? declared)))
-                                 (assoc :guards guards :declared declared))))))))
+                                 ;; a declared tag that is not a keyword may prove more than the guard
+                                 (and guard (or (nil? declared) (keyword? declared)))
+                                 (assoc :guard guard :declared declared))))))))
 
 (defn add-arg-type-from-call [ctx call expr]
   (when-let [arg-types (:arg-types ctx)]
@@ -1251,19 +1236,16 @@
                (is-a? t (unnil s))))))
 
 (defn lint-guard!
-  "Registers a :guard-mismatch finding if arg `a` is a guarded local and none of its guards implies spec `s`.
+  "Registers a :guard-mismatch finding if arg `a` is a guarded local and its guard does not imply spec `s`.
   `s` is a keyword."
   [ctx call s a]
-  (when-let [guards (:guards a)]
-    (let [tags (keys guards)
-          declared (:declared a)
-          proven (cond-> (set tags)
+  (when-let [{t :tag label :label} (:guard a)]
+    (let [declared (:declared a)
+          proven (cond-> [t]
                    ;; every guard except nil? excludes nil
-                   declared (conj (if (some #(not (identical? :nil %)) tags)
-                                    (unnil declared)
-                                    declared))
+                   declared (conj (if (identical? :nil t) declared (unnil declared)))
                    ;; a cljs var takes with-meta
-                   (and (identical? :cljs (:lang call)) (contains? guards :var)) (conj :iobj))]
+                   (and (identical? :var t) (identical? :cljs (:lang call))) (conj :iobj))]
       (when-not (or (identical? :any (unnil s))
                     ;; a number spec also takes the other number types at runtime
                     (is-a? (unnil s) :number)
@@ -1275,7 +1257,7 @@
                                 :end-row (:end-row a)
                                 :end-col (:end-col a)
                                 :type :guard-mismatch
-                                :message (str "Guard checks " (str/join " and " (sort (map (fn [[t l]] (or l (tag->label t))) guards)))
+                                :message (str "Guard checks " (or label (tag->label t))
                                               ", but " (:name call) " expects " (tag->label s) ".")})))))
 
 (defn lint-arg-types

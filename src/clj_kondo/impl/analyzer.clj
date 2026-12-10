@@ -2840,11 +2840,8 @@
                    (some-> (get var-info/default-import->qname csym) str symbol)))))))))
 
 (defn narrowings-from-condition
-  "Returns the [sym tag tests label] tuples that hold if `condition` is truthy, or nil if
+  "Returns the [sym tag] pairs that hold if `condition` is truthy, or nil if
   none.
-  tests is the number of predicate calls on the local analyzed so far.
-  label is the class or protocol name of an instance? or satisfies? check, or nil.
-  Call this before analyzing `condition`.
   A pair comes from `(pred local)` with `pred` a known core type predicate and
   `local` a binding.
   A pair also comes from `(instance? c local)` with `c` a known class, and in
@@ -2866,38 +2863,49 @@
             ;; predicate->tag and bindings lookups already constrain fsym and asym
             (when-let [t (get types/predicate->tag fsym)]
               (let [asym (:value arg)]
-                (when-let [b (get (:bindings ctx) asym)]
-                  ;; resolution is the costly check, so gate it behind the rest
-                  (when (namespace/core-symbol-in-scope? ctx fsym)
-                    [[asym t (types/guard-tests ctx b) nil]]))))
+                (when (and (get (:bindings ctx) asym)
+                           ;; resolution is the costly check, so gate it behind the rest
+                           (namespace/core-symbol-in-scope? ctx fsym))
+                  [[asym t]])))
             (and more (nil? (next more))
                  (case fsym (instance? satisfies? implements?) true false)
                  (identical? :token (tag arg))
                  (identical? :token (tag (first more))))
             (let [csym (:value arg)
                   asym (:value (first more))]
-              (when-let [b (and (symbol? csym) (get (:bindings ctx) asym))]
-                (when (namespace/core-symbol-in-scope? ctx fsym)
-                  (when-let [t (type-check-tag ctx fsym csym)]
-                    [[asym t (types/guard-tests ctx b)
-                      (last (str/split (name csym) #"\."))]]))))))))))
+              (when (and (symbol? csym)
+                         (get (:bindings ctx) asym)
+                         (namespace/core-symbol-in-scope? ctx fsym))
+                (when-let [t (type-check-tag ctx fsym csym)]
+                  [[asym t]])))))))))
 
 (defn narrow-bindings
   "Returns ctx with each binding `sym` of `narrowings` narrowed to its `tag` for
   the current scope. The tag is stored in the binding's metadata, which binding
-  equality ignores.
-  The :guards metadata maps every tag checked on the binding to its label.
-  :guards-unknown is set if the condition also contains a predicate call on the binding without a narrowing.
-  Call this after analyzing the condition of `narrowings`."
+  equality ignores."
   [ctx narrowings]
-  (let [n (frequencies (map first narrowings))]
-    (reduce (fn [ctx [sym tag tests label]]
-              (let [seen (types/guard-tests ctx (get (:bindings ctx) sym))]
-                (update-in ctx [:bindings sym] vary-meta
-                           #(cond-> (-> (assoc % :narrowed-tag tag :guard-seen seen)
-                                        (update :guards assoc tag label))
-                              (> (- seen tests) (get n sym)) (assoc :guards-unknown true)))))
-            ctx narrowings)))
+  (reduce (fn [ctx [sym tag]]
+            (update-in ctx [:bindings sym] vary-meta assoc :narrowed-tag tag))
+          ctx narrowings))
+
+(defn with-guard
+  "Returns ctx with :guard set if `condition` is a single type check on a local.
+  `narrowings` are the narrowings of `condition`.
+  :guard holds the local, the tag the check proves, a label for the check and the callstack depth."
+  [ctx condition narrowings]
+  (let [children (:children condition)
+        arg (last children)
+        [sym t] (first narrowings)]
+    (if (and sym
+             (nil? (next narrowings))
+             (identical? :token (tag arg))
+             (= sym (:value arg)))
+      (assoc ctx :guard {:sym sym
+                         :tag t
+                         :label (when (= 3 (count children))
+                                  (last (str/split (name (:value (second children))) #"\.")))
+                         :depth (count (:callstack ctx))})
+      ctx)))
 
 (defn analyze-and
   "Analyzes the args of `and`.
@@ -2905,21 +2913,19 @@
   the args after it."
   [ctx children]
   (let [narrow? (not (linter-disabled? ctx :type-mismatch))
-        first-narrowings (when (and narrow? (seq children))
-                           (narrowings-from-condition ctx (first children)))
         first-analyzed (vec (analyze-children ctx (take 1 children) false))]
     ;; the first arg always evaluates, the rest are conditional
     (loop [ctx (-> (in-branch-ctx ctx)
                    (assoc :top-level? false :len (dec (count children))))
-           prev-narrowings first-narrowings
+           prev (first children)
            more (rest children)
            i 0
            acc first-analyzed]
       (if (seq more)
-        (let [ctx (narrow-bindings ctx prev-narrowings)
-              arg (first more)
-              narrowings (when narrow? (narrowings-from-condition ctx arg))]
-          (recur ctx narrowings (rest more) (inc i)
+        (let [ctx (cond-> ctx
+                    narrow? (narrow-bindings (narrowings-from-condition ctx prev)))
+              arg (first more)]
+          (recur ctx arg (rest more) (inc i)
                  (into acc (analyze-expression** (assoc ctx :idx i) arg))))
         acc))))
 
@@ -2929,24 +2935,22 @@
   the expr of its clause."
   [ctx children]
   (let [narrow? (not (linter-disabled? ctx :type-mismatch))
+        first-analyzed (vec (analyze-children ctx (take 1 children) false))
         ;; the first test always evaluates, the rest are conditional
         branch-ctx (-> (in-branch-ctx ctx)
-                       (assoc :top-level? false :len (dec (count children))))
-        narrowings (volatile! (when (and narrow? (seq children))
-                                (narrowings-from-condition branch-ctx (first children))))
-        first-analyzed (vec (analyze-children ctx (take 1 children) false))]
+                       (assoc :top-level? false :len (dec (count children))))]
     (into first-analyzed
           (comp (map-indexed
-                 (fn [i e]
-                   ;; even i is the expr of the test before it, odd i a test
-                   (let [ctx (if (even? i)
-                               (narrow-bindings branch-ctx @narrowings)
-                               (do (when narrow?
-                                     (vreset! narrowings (narrowings-from-condition branch-ctx e)))
-                                   branch-ctx))]
+                 (fn [i [test e]]
+                   ;; odd i is a test, even i the expr of the test before it
+                   (let [ctx (if (and narrow? (even? i))
+                               (let [narrowings (narrowings-from-condition branch-ctx test)]
+                                 (-> (narrow-bindings branch-ctx narrowings)
+                                     (with-guard test narrowings)))
+                               branch-ctx)]
                      (analyze-expression** (assoc ctx :idx i) e))))
                 cat)
-          (rest children))))
+          (map vector children (rest children)))))
 
 (defn analyze-if
   "Analyzes if special form for arity errors"
@@ -2970,7 +2974,7 @@
       (let [branch-ctx (in-branch-ctx ctx)]
         (if narrowings
           (let [branch-ctx (assoc branch-ctx :len (count clauses))]
-            (concat (analyze-expression** (-> branch-ctx (assoc :idx 0) (narrow-bindings narrowings)) then)
+            (concat (analyze-expression** (-> branch-ctx (assoc :idx 0) (narrow-bindings narrowings) (with-guard condition narrowings)) then)
                     (when else (analyze-expression** (assoc branch-ctx :idx 1) else))))
           (analyze-children branch-ctx clauses false))))))
 
@@ -2988,7 +2992,7 @@
       (if narrowings
         (let [branch-ctx (assoc branch-ctx :len 2)]
           (concat (analyze-expression** (assoc branch-ctx :idx 0) then)
-                  (analyze-expression** (-> branch-ctx (assoc :idx 1) (narrow-bindings narrowings)) else)))
+                  (analyze-expression** (-> branch-ctx (assoc :idx 1) (narrow-bindings narrowings) (with-guard condition narrowings)) else)))
         (analyze-children branch-ctx clauses false)))))
 
 (defn analyze-is
@@ -3070,7 +3074,8 @@
         :missing-body-in-when
         "Missing body in when"))
       (analyze-children (in-branch-ctx
-                         (narrow-bindings ctx narrowings))
+                         (-> (narrow-bindings ctx narrowings)
+                             (with-guard condition narrowings)))
                         body false))))
 
 (defn analyze-clojure-string-replace [ctx expr]
