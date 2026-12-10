@@ -1243,7 +1243,6 @@
       (when-not (some (fn [e]
                         (or (not (keyword? e))
                             (identical? :any (unnil e))
-                            (identical? :seqable-or-transducer e)
                             ;; a number spec also takes the other number types at runtime
                             (is-a? (unnil e) :number)
                             (some #(implies? % e) proven)))
