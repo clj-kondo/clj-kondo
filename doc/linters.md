@@ -142,6 +142,7 @@ configuration. For general configurations options, go [here](config.md).
     - [Unused referred var](#unused-referred-var)
     - [Use](#use)
     - [Warn on reflection](#warn-on-reflection)
+    - [Weak type guard](#weak-type-guard)
     - [Underscore in namespace](#underscore-in-namespace)
 
 <!-- markdown-toc end -->
@@ -2787,6 +2788,26 @@ namespaces. Defaults to only warning when doing interop.
 
 The value of `:warn-only-on-interop` can be set to `false` to always warn in
 Clojure namespaces.
+
+### Weak type guard
+
+*Keyword:* `:weak-type-guard`.
+
+*Description:* warn when a type check on a local proves less than a call on that local in the guarded branch expects. The checks are core type predicates like `coll?`, `instance?` with a `clojure.lang` class and, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The branches are those of `if`, `if-not`, `when`, `cond` and `and`. This linter requires `:type-mismatch` to be enabled.
+
+*Default level:* `:warning`.
+
+*Example triggers:*
+
+``` clojure
+(if (instance? clojure.lang.IMeta x) (with-meta x m) x)
+(if (instance? clojure.lang.IDeref x) (reset! x 1) x)
+(if (coll? x) (assoc x :a 1) x)
+```
+
+*Example message:* `Guard checks IMeta, but with-meta expects IObj.`
+
+*Fix:* check for the type the call expects: `(instance? clojure.lang.IObj x)`, `(instance? clojure.lang.IAtom x)`, `(associative? x)`.
 
 ### Underscore in namespace
 

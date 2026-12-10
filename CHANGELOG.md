@@ -14,6 +14,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
+- NEW linter: `:weak-type-guard`: warn when a type check on a local proves less than the guarded call expects. E.g. `(if (instance? clojure.lang.IMeta x) (with-meta x m) x)` will warn. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#weak-type-guard)
 - [#2868](https://github.com/clj-kondo/clj-kondo/issues/2868): `:single-operand-comparison`: warn on single-arg `distinct?`. E.g. `(distinct? [1 1])` will warn.
 
 ## 2026.12.07

@@ -63,7 +63,10 @@
     :ilookup
     :array
     :inst
-    :class})
+    :class
+    :imeta
+    :iobj
+    :ireference})
 
 (def built-in-specs
   {'clojure.core clojure-core
@@ -81,6 +84,32 @@
     char? :char boolean? :boolean fn? :fn ifn? :ifn associative? :associative
     sequential? :sequential var? :var nil? :nil})
 
+(def class->tag
+  "JVM classes mapped to the type an instance? check proves about its argument."
+  '{clojure.lang.IMeta :imeta clojure.lang.IObj :iobj
+    clojure.lang.IReference :ireference clojure.lang.IDeref :ideref
+    clojure.lang.IAtom :atom clojure.lang.IAtom2 :atom clojure.lang.Atom :atom
+    clojure.lang.Var :var clojure.lang.IPersistentCollection :coll
+    clojure.lang.Associative :associative clojure.lang.IPersistentMap :map
+    clojure.lang.IPersistentVector :vector clojure.lang.IPersistentSet :set
+    clojure.lang.IPersistentStack :stack clojure.lang.IPersistentList :list
+    clojure.lang.Sequential :sequential clojure.lang.Seqable :seqable
+    clojure.lang.ISeq :seq clojure.lang.IFn :ifn clojure.lang.ILookup :ilookup
+    clojure.lang.Keyword :keyword clojure.lang.Symbol :symbol
+    java.lang.String :string java.lang.Number :number
+    java.lang.CharSequence :char-sequence})
+
+(def cljs-type->tag
+  "cljs.core types mapped to the type an instance? check proves about its argument."
+  '{Atom :atom Var :var Keyword :keyword Symbol :symbol})
+
+(def cljs-protocol->tag
+  "cljs.core protocols mapped to the type a satisfies? check proves about its argument."
+  '{IMeta :imeta IWithMeta :iobj IDeref :ideref IReset :atom ISwap :atom
+    ICollection :coll IAssociative :associative IMap :map IVector :vector
+    ISet :set IStack :stack IList :list ISequential :sequential
+    ISeqable :seqable ISeq :seq IFn :ifn ILookup :ilookup})
+
 (def is-a-relations
   {:string #{:char-sequence :seqable}
    :char-sequence #{:seqable}
@@ -94,26 +123,29 @@
    :float #{:number}
    :byte #{:number}
    :ratio #{:number}
-   :vector #{:seqable :sequential :associative :coll :ifn :stack :ilookup}
-   :map #{:seqable :associative :coll :ifn :ilookup}
+   :vector #{:seqable :sequential :associative :coll :ifn :stack :ilookup :iobj :imeta}
+   :map #{:seqable :associative :coll :ifn :ilookup :iobj :imeta}
    :nil #{:seqable}
-   :coll #{:seqable}
-   :set #{:seqable :coll :ifn :ilookup}
-   :sorted-set #{:set :seqable :coll :ifn :ilookup}
-   :fn #{:ifn}
+   :coll #{:seqable :iobj :imeta}
+   :set #{:seqable :coll :ifn :ilookup :iobj :imeta}
+   :sorted-set #{:set :seqable :coll :ifn :ilookup :iobj :imeta}
+   :fn #{:ifn :iobj :imeta}
    :keyword #{:ifn}
-   :symbol #{:ifn}
-   :associative #{:seqable :coll :ifn :ilookup}
-   :transducer #{:ifn :fn}
-   :list #{:seq :sequential :seqable :coll :stack}
-   :seq #{:seqable :sequential :coll}
-   :sequential #{:coll :seqable}
-   :sorted-map #{:map :seqable :associative :coll :ifn :ilookup}
+   :symbol #{:ifn :iobj :imeta}
+   :associative #{:seqable :coll :ifn :ilookup :iobj :imeta}
+   :transducer #{:ifn :fn :iobj :imeta}
+   :list #{:seq :sequential :seqable :coll :stack :iobj :imeta}
+   :seq #{:seqable :sequential :coll :iobj :imeta}
+   :sequential #{:coll :seqable :iobj :imeta}
+   :sorted-map #{:map :seqable :associative :coll :ifn :ilookup :iobj :imeta}
    :true #{:boolean}
    :false #{:boolean}
-   :atom #{:ideref}
+   :atom #{:ideref :ireference :imeta}
    :future #{:ideref}
-   :var #{:ideref :ifn}
+   :var #{:ideref :ifn :ireference :imeta}
+   :stack #{:iobj :imeta}
+   :iobj #{:imeta}
+   :ireference #{:imeta}
    :array #{:seqable :ilookup}})
 
 (def could-be-relations
@@ -134,20 +166,30 @@
            :sequential :ifn :stack :ilookup}
    :seqable #{:coll :vector :set :sorted-set :map :associative
               :char-sequence :string :nil
-              :list :seq :sequential :ifn :stack :sorted-map :ilookup :array}
+              :list :seq :sequential :ifn :stack :sorted-map :ilookup :array
+              :iobj :imeta}
    :associative #{:map :vector :sequential :stack :sorted-map}
    :ifn #{:fn :transducer :symbol :keyword :map :set :sorted-set :vector
           :associative :seqable :coll :sequential :stack :sorted-map :var
-          :ideref :ilookup}
+          :ideref :ilookup :iobj :imeta :ireference}
    :fn #{:transducer}
    :seq #{:list :stack}
    :stack #{:list :vector :seq :sequential :seqable :coll :ifn :associative :ilookup}
    :sequential #{:seq :list :vector :ifn :associative :stack :ilookup}
    :map #{:sorted-map}
    :set #{:sorted-set}
-   :ideref #{:atom :future :var :ifn}
+   :ideref #{:atom :future :var :ifn :iobj :imeta :ireference}
+   ;; a cljs var takes with-meta
+   :var #{:iobj}
    :ilookup #{:map :set :sorted-set :sorted-map :coll :seqable :ifn :associative
-              :vector :sequential :stack :array}})
+              :vector :sequential :stack :array :iobj :imeta}
+   :imeta #{:iobj :ireference :atom :var :ideref :ifn :fn :transducer :symbol
+            :vector :map :sorted-map :set :sorted-set :list :seq :coll
+            :associative :sequential :stack :seqable :ilookup}
+   :iobj #{:ireference :var :ideref :ifn :fn :transducer :symbol :vector :map :sorted-map
+           :set :sorted-set :list :seq :coll :associative :sequential :stack
+           :seqable :ilookup}
+   :ireference #{:atom :var :ideref :ifn :iobj}})
 
 (def misc-types #{:boolean :atom :future :regex :char :class :inst})
 
@@ -208,7 +250,10 @@
    :ilookup "ILookup"
    :array "array"
    :class "class"
-   :inst "instant"})
+   :inst "instant"
+   :imeta "IMeta"
+   :iobj "IObj"
+   :ireference "IReference"})
 
 (defn label [k]
   (cond
@@ -595,14 +640,21 @@
                (case arg-tag
                  :keyword (when (utils/keyword-node? expr) (map-key ctx expr))
                  :string (utils/string-from-token expr)
-                 nil))]
+                 nil))
+           b (when (identical? :token (tag expr))
+               (get (:bindings ctx) (:value expr)))
+           guards (:guards (meta b))
+           declared (:tag b)]
        (swap! arg-types conj (when arg-tag
                                (cond-> {:tag arg-tag
                                         :row (:row m)
                                         :col (:col m)
                                         :end-row (:end-row m)
                                         :end-col (:end-col m)}
-                                 (some? v) (assoc :value v))))))))
+                                 (some? v) (assoc :value v)
+                                 ;; a declared tag that is not a keyword may prove more than the guards
+                                 (and guards (or (nil? declared) (keyword? declared)))
+                                 (assoc :guards guards :declared declared))))))))
 
 (defn add-arg-type-from-call [ctx call expr]
   (when-let [arg-types (:arg-types ctx)]
@@ -1144,6 +1196,39 @@
           (lint-map-types! ctx a mval s :req (:closed t))
           (lint-map-types! ctx a mval s :opt false))))
 
+(defn implies?
+  "Returns true if every value of tag `t` fits spec `s`."
+  [t s]
+  (or (is-a? t s)
+      (and (nilable? s)
+           (or (identical? :nil t)
+               (is-a? t (unnil s))))))
+
+(defn lint-guard!
+  "Registers a :weak-type-guard finding if arg `a` is a guarded local and none of its guards implies spec `s`.
+  `s` is a keyword or a set of keywords."
+  [ctx call s a]
+  (when-let [guards (:guards a)]
+    (let [specs (if (set? s) s [s])
+          proven (cond-> guards (:declared a) (conj (:declared a)))]
+      (when-not (some (fn [e]
+                        (or (not (keyword? e))
+                            (identical? :any (unnil e))
+                            (identical? :seqable-or-transducer e)
+                            ;; a number spec also takes the other number types at runtime
+                            (is-a? (unnil e) :number)
+                            (some #(implies? % e) proven)))
+                      specs)
+        (findings/reg-finding! ctx
+                               {:filename (:filename ctx)
+                                :row (:row a)
+                                :col (:col a)
+                                :end-row (:end-row a)
+                                :end-col (:end-col a)
+                                :type :weak-type-guard
+                                :message (str "Guard checks " (str/join " and " (sort (map tag->label guards)))
+                                              ", but " (:name call) " expects " (tag->label s) ".")})))))
+
 (defn lint-arg-types
   [ctx {called-ns :ns called-name :name arities :arities :as _called-fn}
    args tags call]
@@ -1193,13 +1278,15 @@
                                      ;; the last arg
                                      (recur check-ctx [(some check-ctx [:last :rest])] all-args all-tags)))
                     (vector? s) (recur check-ctx (concat s rest-args-spec) all-args all-tags)
-                    (set? s) (do (when-not (some #(match? t %) s)
+                    (set? s) (do (if (some #(match? t %) s)
+                                   (lint-guard! ctx call s a)
                                    (emit-non-match! ctx s a t))
                                  (recur check-ctx rest-args-spec rest-args rest-tags))
                     (keyword? s)
                     (cond (empty? all-args) (emit-more-input-expected! ctx call (last args))
                           :else
-                          (do (when-not (match? t s)
+                          (do (if (match? t s)
+                                (lint-guard! ctx call s a)
                                 (emit-non-match! ctx s a t))
                               (recur check-ctx rest-args-spec rest-args rest-tags)))))))))
     (catch Exception e

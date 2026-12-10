@@ -13903,6 +13903,15 @@
   :langs (),
   :message "namespace goog.object is required but never used",
   :row 13}
+ {:end-row 91,
+  :type :weak-type-guard,
+  :level :warning,
+  :filename "cljs/spec/alpha.cljs",
+  :col 15,
+  :end-col 19,
+  :langs (),
+  :message "Guard checks IMeta, but with-meta expects IObj.",
+  :row 91}
  {:end-row 341,
   :type :unused-private-var,
   :level :warning,
@@ -15805,6 +15814,15 @@
   :langs (),
   :message "unused binding reader",
   :row 200}
+ {:end-row 279,
+  :type :weak-type-guard,
+  :level :warning,
+  :filename "cljs/tools/reader/reader_types.cljs",
+  :col 23,
+  :end-col 26,
+  :langs (),
+  :message "Guard checks IMeta, but merge-meta expects IObj.",
+  :row 279}
  {:end-row 20,
   :type :redefined-var,
   :level :warning,
@@ -27588,6 +27606,16 @@
   :langs (),
   :message "unused binding reader",
   :row 198}
+ {:end-row 277,
+  :type :weak-type-guard,
+  :level :warning,
+  :filename
+  "inlined/clj_kondo/impl/toolsreader/v1v2v2/cljs/tools/reader/reader_types.cljs",
+  :col 23,
+  :end-col 26,
+  :langs (),
+  :message "Guard checks IMeta, but merge-meta expects IObj.",
+  :row 277}
  {:end-row 10,
   :type :unused-excluded-var,
   :level :info,
@@ -28684,6 +28712,16 @@
   :langs (),
   :message "unused binding this",
   :row 281}
+ {:end-row 293,
+  :type :weak-type-guard,
+  :level :warning,
+  :filename
+  "inlined/clj_kondo/impl/toolsreader/v1v2v2/clojure/tools/reader/reader_types.clj",
+  :col 23,
+  :end-col 26,
+  :langs (),
+  :message "Guard checks IMeta, but merge-meta expects IObj.",
+  :row 293}
  {:end-row 316,
   :type :non-arg-vec-return-type-hint,
   :level :warning,

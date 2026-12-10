@@ -43,6 +43,7 @@
     [assoc-some ctx-with-bindings linter-disabled? node->line
      one-of parse-string select-lang sexpr string-from-token symbol-call
      tag assoc-new some']]
+   [clj-kondo.impl.var-info :as var-info]
    [clojure.java.io :as io]
    [clojure.set :as set]
    [clojure.string :as str]
@@ -2811,39 +2812,83 @@
         children (next (:children expr))]
     (run! #(analyze-import-libspec ctx ns-name %) children)))
 
+(defn type-check-tag
+  "Returns the tag that a truthy `(fsym csym x)` proves about x, or nil if unknown.
+  fsym is instance?, satisfies? or implements?.
+  csym is the class or protocol symbol."
+  [ctx fsym csym]
+  (let [ns (namespace/get-namespace ctx (:base-lang ctx) (utils/ns-lang ctx) (-> ctx :ns :name))]
+    (if (identical? :cljs (:lang ctx))
+      (let [table (if (= 'instance? fsym) types/cljs-type->tag types/cljs-protocol->tag)
+            nsym (some-> (namespace csym) symbol)
+            nm (symbol (name csym))]
+        (when-let [t (get table nm)]
+          (when (if nsym
+                  (= 'cljs.core (get (:qualify-ns ns) nsym nsym))
+                  (namespace/core-symbol-in-scope? ctx nm))
+            t)))
+      (when (and (= 'instance? fsym)
+                 (nil? (namespace csym)))
+        (get types/class->tag
+             (if (str/includes? (name csym) ".")
+               csym
+               (when-not (or (contains? (:bindings ctx) csym)
+                             (contains? (:vars ns) csym)
+                             (contains? (:referred-vars ns) csym))
+                 (if-let [package (get (:imports ns) csym)]
+                   (symbol (str package "." csym))
+                   (some-> (get var-info/default-import->qname csym) str symbol)))))))))
+
 (defn narrowings-from-condition
   "Returns the [sym tag] pairs that hold if `condition` is truthy, or nil if
   none.
   A pair comes from `(pred local)` with `pred` a known core type predicate and
   `local` a binding.
+  A pair also comes from `(instance? c local)` with `c` a known class, and in
+  ClojureScript from `(satisfies? p local)` with `p` a known protocol.
   An `and` condition yields the pairs of each of its args."
   [ctx condition]
   (when (identical? :list (tag condition))
     (let [[f arg & more] (:children condition)]
       (when (and f (identical? :token (tag f)))
         (let [fsym (:value f)]
-          (if (= 'and fsym)
+          (cond
+            (= 'and fsym)
             (when-let [pairs (seq (mapcat #(narrowings-from-condition ctx %) (rest (:children condition))))]
               ;; resolution is the costly check, so gate it behind the rest
               (when (namespace/core-symbol-in-scope? ctx 'and)
                 pairs))
-            (when (and arg (nil? more)
-                       (identical? :token (tag arg)))
-              ;; predicate->tag and bindings lookups already constrain fsym and asym
-              (when-let [t (get types/predicate->tag fsym)]
-                (let [asym (:value arg)]
-                  (when (and (get (:bindings ctx) asym)
-                             ;; resolution is the costly check, so gate it behind the rest
-                             (namespace/core-symbol-in-scope? ctx fsym))
-                    [[asym t]]))))))))))
+            (and arg (nil? more)
+                 (identical? :token (tag arg)))
+            ;; predicate->tag and bindings lookups already constrain fsym and asym
+            (when-let [t (get types/predicate->tag fsym)]
+              (let [asym (:value arg)]
+                (when (and (get (:bindings ctx) asym)
+                           ;; resolution is the costly check, so gate it behind the rest
+                           (namespace/core-symbol-in-scope? ctx fsym))
+                  [[asym t]])))
+            (and more (nil? (next more))
+                 (case fsym (instance? satisfies? implements?) true false)
+                 (identical? :token (tag arg))
+                 (identical? :token (tag (first more))))
+            (let [csym (:value arg)
+                  asym (:value (first more))]
+              (when (and (symbol? csym)
+                         (get (:bindings ctx) asym)
+                         (namespace/core-symbol-in-scope? ctx fsym))
+                (when-let [t (type-check-tag ctx fsym csym)]
+                  [[asym t]])))))))))
 
 (defn narrow-bindings
   "Returns ctx with each binding `sym` of `narrowings` narrowed to its `tag` for
   the current scope. The tag is stored in the binding's metadata, which binding
-  equality ignores."
+  equality ignores.
+  The :guards metadata collects every tag checked on the binding."
   [ctx narrowings]
   (reduce (fn [ctx [sym tag]]
-            (update-in ctx [:bindings sym] vary-meta assoc :narrowed-tag tag))
+            (update-in ctx [:bindings sym] vary-meta
+                       #(-> (assoc % :narrowed-tag tag)
+                            (update :guards (fnil conj #{}) tag))))
           ctx narrowings))
 
 (defn analyze-and

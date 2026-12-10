@@ -243,6 +243,16 @@
   :message "Var fail! is referred but used via alias: util",
   :level :info,
   :langs ()}
+ {:end-row 531,
+  :type :type-mismatch,
+  :level :error,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/eurolog/bmw.clj",
+  :col 65,
+  :end-col 72,
+  :langs (),
+  :message "Expected: IObj, received: string.",
+  :row 531}
  {:end-row 348,
   :type :redundant-primitive-coercion,
   :level :info,
