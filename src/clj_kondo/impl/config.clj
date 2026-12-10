@@ -153,7 +153,7 @@
               :discouraged-namespace {:level :warning}
               :discouraged-tag {:level :warning}
               :discouraged-java-method {:level :warning}
-              :redundant-call {:level :off
+              :redundant-call {:level :info
                                #_#_:exclude #{clojure.core/->}
                                #_#_:include #{clojure.core/conj!}}
               :redundant-str-call {:level :info}

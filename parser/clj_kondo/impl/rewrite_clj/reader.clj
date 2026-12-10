@@ -137,11 +137,11 @@
           (recur)
           ;; conj is more efficient here than into because it doesn't perform
           ;; transient/persistent conversion if the second argument is nil.
-          (let [new-meta (-> (conj {:row start-row
-                                    :col start-col
-                                    :end-row (r/get-line-number reader)
-                                    :end-col (r/get-column-number reader)}
-                                   (meta entry)))]
+          (let [new-meta (conj {:row start-row
+                                :col start-col
+                                :end-row (r/get-line-number reader)
+                                :end-col (r/get-column-number reader)}
+                               (meta entry))]
             (with-meta entry new-meta)))))))
 
 (defn read-repeatedly

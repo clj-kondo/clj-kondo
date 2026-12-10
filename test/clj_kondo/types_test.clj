@@ -809,7 +809,8 @@
   (is (empty? (lint! "
 (ns foo (:require [clojure.string :as str]))
 (str/replace \"$a\" #\"\\w+\" (comp str))"
-                     {:linters {:type-mismatch {:level :error}}}))))
+                     {:linters {:type-mismatch {:level :error}
+                                :redundant-call {:level :off}}}))))
 
 (deftest binding-call-test
   (assert-submaps2
@@ -854,7 +855,8 @@
   (is (empty? (lint! "(rseq (sorted-map :a 1)) (rseq [1 2 3])"
                      {:linters {:type-mismatch {:level :error}}}))))
 
-(def config {:linters {:type-mismatch {:level :error}}})
+(def config {:linters {:type-mismatch {:level :error}
+                       :redundant-call {:level :off}}})
 
 (deftest namespaced-map-as-arg-test
   (assert-submaps2
