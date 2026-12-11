@@ -1,4 +1,34 @@
-[{:end-row 34,
+[{:end-row 226,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_accounting_exploration.clj",
+  :col 3,
+  :end-col 68,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 220}
+ {:end-row 267,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_accounting_exploration.clj",
+  :col 1,
+  :end-col 66,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 260}
+ {:end-row 277,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/as400_accounting_exploration.clj",
+  :col 1,
+  :end-col 66,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 272}
+ {:end-row 34,
   :type :unused-value,
   :level :warning,
   :filename
@@ -120,6 +150,16 @@
   :message "Var query! is referred but used via alias: clerk-elog",
   :level :info,
   :langs ()}
+ {:end-row 229,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/billing/sixt_transport_prices_import.clj",
+  :col 37,
+  :end-col 90,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 227}
  {:end-row 40,
   :type :unused-value,
   :level :warning,
@@ -150,6 +190,26 @@
   :langs (),
   :message "Unused value: :DLLFREIT",
   :row 42}
+ {:end-row 252,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/bmw_credit_notes/parse_credit_notes.clj",
+  :col 3,
+  :end-col 48,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 242}
+ {:end-row 20,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/credit_note_update.clj",
+  :col 18,
+  :end-col 49,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 20}
  {:end-row 246,
   :type :unused-value,
   :level :warning,
@@ -178,6 +238,68 @@
   :message "Var query! is referred but used via alias: tx-import",
   :level :info,
   :langs ()}
+ {:end-row 257,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/elog_dispatchable_vehicles.clj",
+  :col 4,
+  :end-col 26,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 256}
+ {:end-row 360,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/migrate_contracts.clj",
+  :col 5,
+  :end-col 90,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 358}
+ {:end-row 126,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/insights/service_schnittstelle.clj",
+  :col 3,
+  :end-col 42,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 105}
+ {:end-row 21,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/dev/ductile/reporting/inventory.clj",
+  :col 18,
+  :end-col 56,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 19}
+ {:end-row 386,
+  :type :redundant-call,
+  :level :info,
+  :lang :clj,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/as400/metaschema.cljc",
+  :col 7,
+  :end-col 32,
+  :cljc true,
+  :langs (:clj :cljs),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 386}
+ {:end-row 2458,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/billing.clj",
+  :col 45,
+  :end-col 81,
+  :langs (),
+  :message "Single arg use of partial always returns the arg itself",
+  :row 2458}
  {:end-row 3924,
   :type :redundant-ignore,
   :level :info,
@@ -217,6 +339,16 @@
   :langs (:clj),
   :message "Redundant ignore",
   :row 3970}
+ {:end-row 4804,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/billing.clj",
+  :col 5,
+  :end-col 75,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 4789}
  {:end-row 5977,
   :type :redundant-str-call,
   :level :info,
@@ -227,6 +359,66 @@
   :langs (),
   :message "Single argument to str already is a string",
   :row 5977}
+ {:end-row 2371,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/carrier_billing.clj",
+  :col 12,
+  :end-col 67,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 2362}
+ {:end-row 1359,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/contract_terms.clj",
+  :col 36,
+  :end-col 75,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 1359}
+ {:end-row 2077,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/contract_terms.clj",
+  :col 16,
+  :end-col 129,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 2076}
+ {:end-row 55,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/damages.clj",
+  :col 33,
+  :end-col 47,
+  :langs (),
+  :message "Single arg use of partial always returns the arg itself",
+  :row 55}
+ {:end-row 513,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/datomic/query.clj",
+  :col 16,
+  :end-col 55,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 512}
+ {:end-row 516,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/datomic/query.clj",
+  :col 16,
+  :end-col 54,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 515}
  {:filename
   "test-regression/checkouts/ductile/src/ductile/datomic/test_scenario.clj",
   :row 404,
@@ -243,6 +435,26 @@
   :message "Var fail! is referred but used via alias: util",
   :level :info,
   :langs ()}
+ {:end-row 42,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/email/fastmail.clj",
+  :col 27,
+  :end-col 44,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 38}
+ {:end-row 104,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/email/fastmail.clj",
+  :col 3,
+  :end-col 80,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 103}
  {:end-row 531,
   :type :type-mismatch,
   :level :error,
@@ -253,6 +465,205 @@
   :langs (),
   :message "Expected: IObj, received: string.",
   :row 531}
+ {:end-row 462,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda.clj",
+  :col 10,
+  :end-col 78,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 461}
+ {:end-row 59,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 31,
+  :end-col 90,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 57}
+ {:end-row 116,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 31,
+  :end-col 84,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 114}
+ {:end-row 130,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 31,
+  :end-col 60,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 130}
+ {:end-row 160,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 31,
+  :end-col 108,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 159}
+ {:end-row 259,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 52,
+  :end-col 106,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 257}
+ {:end-row 284,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 51,
+  :end-col 104,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 282}
+ {:end-row 293,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/vda/bmw/credit_notes.clj",
+  :col 47,
+  :end-col 76,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 293}
+ {:end-row 49,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/elog/import_report.clj",
+  :col 34,
+  :end-col 86,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 49}
+ {:end-row 2501,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/elog/tx_import.clj",
+  :col 3,
+  :end-col 104,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 2501}
+ {:end-row 2699,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/elog/tx_import.clj",
+  :col 6,
+  :end-col 73,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 2697}
+ {:end-row 2710,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/elog/tx_import.clj",
+  :col 5,
+  :end-col 73,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 2708}
+ {:end-row 143,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/fahrzeug_announcement.clj",
+  :col 13,
+  :end-col 67,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 138}
+ {:end-row 55,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/insights/bmw_credit_notes.clj",
+  :col 48,
+  :end-col 50,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 55}
+ {:end-row 43,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/insights/clerk_elog.clj",
+  :col 5,
+  :end-col 44,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 33}
+ {:end-row 52,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/insights/conspicuous_fueling_services.clj",
+  :col 3,
+  :end-col 62,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 52}
+ {:end-row 117,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/insights/mineral_oil.clj",
+  :col 3,
+  :end-col 48,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 117}
+ {:end-row 696,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/invoices.clj",
+  :col 5,
+  :end-col 73,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 695}
+ {:end-row 490,
+  :type :redundant-call,
+  :level :info,
+  :filename "test-regression/checkouts/ductile/src/ductile/lambda.clj",
+  :col 19,
+  :end-col 56,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 487}
+ {:end-row 64,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/localization_scan.clj",
+  :col 17,
+  :end-col 60,
+  :langs (),
+  :message "Single arg use of ->> always returns the arg itself",
+  :row 59}
  {:end-row 348,
   :type :redundant-primitive-coercion,
   :level :info,
@@ -264,6 +675,36 @@
   :message
   "Redundant boolean coercion: expression already has type boolean",
   :row 347}
+ {:end-row 162,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/reports/controlling.clj",
+  :col 30,
+  :end-col 87,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 146}
+ {:end-row 204,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/reports/controlling.clj",
+  :col 30,
+  :end-col 89,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 188}
+ {:end-row 245,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/reports/controlling.clj",
+  :col 30,
+  :end-col 85,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 229}
  {:end-row 5,
   :type :redundant-ignore,
   :level :info,
@@ -409,6 +850,26 @@
   :langs (:clj :cljs),
   :message "Single argument to str already is a string",
   :row 74}
+ {:end-row 190,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/commands.cljs",
+  :col 58,
+  :end-col 130,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 187}
+ {:end-row 209,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/commands.cljs",
+  :col 58,
+  :end-col 130,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 208}
  {:end-row 214,
   :type :redundant-nested-call,
   :level :info,
@@ -419,6 +880,38 @@
   :langs (),
   :message "Redundant nested call: str",
   :row 214}
+ {:end-row 348,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/components/combobox.cljs",
+  :col 32,
+  :end-col 121,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 343}
+ {:end-row 659,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/components/table.cljs",
+  :col 21,
+  :end-col 91,
+  :langs (),
+  :message "Single arg use of partial always returns the arg itself",
+  :row 659}
+ {:end-row 139,
+  :type :redundant-call,
+  :level :info,
+  :lang :clj,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/entry_protocol.cljc",
+  :col 3,
+  :end-col 58,
+  :cljc true,
+  :langs (:clj :cljs),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 137}
  {:end-row 977,
   :type :redundant-primitive-coercion,
   :level :info,
@@ -483,6 +976,16 @@
   :langs (:clj),
   :message "Redundant ignore",
   :row 188}
+ {:end-row 1211,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/load_builder_v2.cljs",
+  :col 3,
+  :end-col 75,
+  :langs (),
+  :message "Single arg use of some-> always returns the arg itself",
+  :row 1211}
  {:end-row 24,
   :type :redundant-ignore,
   :level :info,
@@ -496,6 +999,56 @@
   :langs (:clj),
   :message "Redundant ignore",
   :row 24}
+ {:end-row 1964,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/transport.cljs",
+  :col 37,
+  :end-col 85,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 1963}
+ {:end-row 2643,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/transport.cljs",
+  :col 22,
+  :end-col 69,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 2640}
+ {:end-row 1126,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/workflow.cljs",
+  :col 47,
+  :end-col 101,
+  :langs (),
+  :message "Single arg use of cond-> always returns the arg itself",
+  :row 1118}
+ {:end-row 389,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/ui/workflow_visualization.cljs",
+  :col 107,
+  :end-col 141,
+  :langs (),
+  :message "Single arg use of merge always returns the arg itself",
+  :row 388}
+ {:end-row 70,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/workflow/dsl/preds.clj",
+  :col 13,
+  :end-col 73,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 68}
  {:filename
   "test-regression/checkouts/ductile/src/ductile/workflow/dsl/preds.clj",
   :row 725,
@@ -564,6 +1117,26 @@
   :message "Var fail! is referred but used via alias: util",
   :level :info,
   :langs ()}
+ {:end-row 2886,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/test/ductile/billing_test.clj",
+  :col 3,
+  :end-col 39,
+  :langs (),
+  :message "Single arg use of -> always returns the arg itself",
+  :row 2886}
+ {:end-row 897,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/test/ductile/billing_utils.clj",
+  :col 16,
+  :end-col 110,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 896}
  {:filename
   "test-regression/checkouts/ductile/test/ductile/edi/pipeline_test.clj",
   :row 302,
@@ -631,4 +1204,14 @@
   :message
   "Var requested-equipment-postprocess is referred but used via alias: dsl",
   :level :info,
-  :langs ()}]
+  :langs ()}
+ {:end-row 147,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/ductile/test/integration/workflow_stock_test.clj",
+  :col 46,
+  :end-col 80,
+  :langs (),
+  :message "Single arg use of comp always returns the arg itself",
+  :row 147}]

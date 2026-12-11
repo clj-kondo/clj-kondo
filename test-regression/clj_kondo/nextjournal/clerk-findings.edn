@@ -8,6 +8,16 @@
   :langs (),
   :message "Redundant fn wrapper",
   :row 522}
+ {:end-row 187,
+  :type :redundant-call,
+  :level :info,
+  :filename
+  "test-regression/checkouts/clerk/src/nextjournal/clerk/render/editor.cljs",
+  :col 86,
+  :end-col 168,
+  :langs (),
+  :message "Single arg use of some-> always returns the arg itself",
+  :row 187}
  {:end-row 67,
   :type :redundant-fn-wrapper,
   :level :warning,

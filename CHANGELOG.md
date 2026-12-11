@@ -17,6 +17,8 @@ For a list of breaking changes, check [here](#breaking-changes).
 - [#3083](https://github.com/clj-kondo/clj-kondo/issues/3083): NEW linter: `:weak-guard`: warn when a type check on a local proves less than the guarded call expects. E.g. `(if (instance? clojure.lang.IMeta x) (with-meta x m) x)` will warn. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#weak-guard)
 - `:type-mismatch`: check the first argument of `with-meta`, `vary-meta`, `alter-meta!` and `reset-meta!`. E.g. `(with-meta "foo" {})` will error.
 - `:type-mismatch`: narrow the type of a local after an `instance?` check. E.g. `(when (instance? String x) (assoc x :a 1))` will error.
+- `:redundant-call`: enable at level `:info` by default. E.g. `(merge {:a 1})` will warn.
+- `:redundant-call`: report a finding in `.cljc` once instead of once per language.
 - [#2868](https://github.com/clj-kondo/clj-kondo/issues/2868): `:single-operand-comparison`: warn on single-arg `distinct?`. E.g. `(distinct? [1 1])` will warn.
 
 ## 2026.12.07

@@ -11,28 +11,33 @@
     (is (empty? (lint! (format "(%s 1 identity)" sym) config))))
   (doseq [sym `[-> ->> cond-> cond->> some-> some->> partial comp merge]]
     (assert-submaps
-     [{:level :warning :message (format "Single arg use of %s always returns the arg itself" sym)}]
+     [{:level :warning :message (format "Single arg use of %s always returns the arg itself" (name sym))}]
      (lint! (format "(%s 1)" sym) config)))
   (doseq [sym `[-> ->> cond-> cond->> some-> some->> partial]]
     (assert-submaps
-     [{:level :warning :message (format "Single arg use of %s always returns the arg itself" sym)}
-      {:level :warning :message (format "Single arg use of %s always returns the arg itself" sym)}]
+     [{:level :warning :message (format "Single arg use of %s always returns the arg itself" (name sym))}
+      {:level :warning :message (format "Single arg use of %s always returns the arg itself" (name sym))}]
      (lint! (format "(%s (%s 1))" sym sym) config))))
 
 (deftest redundant-call-config-test
-  (testing "default level is :off"
-    (is (empty? (lint! "(-> 1)"))))
+  (testing "default level is :info"
+    (assert-submaps2 [{:level :info}] (lint! "(-> 1)")))
   (testing ":include works"
     (let [cfg (assoc-in config [:linters :redundant-call :include] `#{inc})]
       (assert-submaps
-       [{:level :warning :message "Single arg use of clojure.core/inc always returns the arg itself"}]
+       [{:level :warning :message "Single arg use of inc always returns the arg itself"}]
        (lint! "(inc 1)" cfg))))
+  (testing ":include of a non-core var reports the qualified name"
+    (let [cfg (assoc-in config [:linters :redundant-call :include] '#{foo/bar})]
+      (assert-submaps2
+       [{:level :warning :message "Single arg use of foo/bar always returns the arg itself"}]
+       (lint! "(ns foo) (defn bar [& xs] xs) (bar 1)" cfg))))
   (testing ":exclude works"
     (let [cfg (assoc-in config [:linters :redundant-call :exclude] `#{->})]
       (is (empty? (lint! "(-> 1)" cfg)))))
   (testing ":include and :exclude work together"
     (assert-submaps
-     [{:level :warning :message "Single arg use of clojure.core/inc always returns the arg itself"}]
+     [{:level :warning :message "Single arg use of inc always returns the arg itself"}]
      (let [cfg (-> config
                    (assoc-in [:linters :redundant-call :include] `#{inc})
                    (assoc-in [:linters :redundant-call :exclude] `#{->}))]
@@ -43,11 +48,11 @@
                   (assoc-in [:linters :redundant-call :include] `#{inc dec})
                   (assoc-in [:linters :redundant-call :exclude] `#{inc ->}))]
       (assert-submaps
-       [{:level :warning :message "Single arg use of clojure.core/dec always returns the arg itself"}]
+       [{:level :warning :message "Single arg use of dec always returns the arg itself"}]
        (lint! "(inc 1) (dec 1) (-> 1)" cfg)))))
 
 (deftest redundant-call-in-cljc-test
-  (is (= 2 (count (lint! "(-> 1)"
+  (is (= 1 (count (lint! "(-> 1)"
                          config
                          "--lang" "cljc"))))
   (is (empty? (lint! "(-> 1 #?(:clj inc))"

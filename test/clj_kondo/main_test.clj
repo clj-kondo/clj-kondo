@@ -1338,7 +1338,8 @@ foo/foo ;; this does use the private var
      (first (lint! "(ns foo (:require [clojure.string])) (-> \"foo\" ^String str clojure.string/includes?)")))
     (assert-submap
      {:file "<stdin>", :row 1, :col 12, :level :error, :message "duplicate key :a"}
-     (first (lint! "(-> ^{:a 1 :a 2} [1 2 3])"))))
+     (first (lint! "(-> ^{:a 1 :a 2} [1 2 3])"
+                        {:linters {:redundant-call {:level :off}}}))))
   (testing "macroexpansion of anon fn literal"
     (assert-submaps
      '({:file "<stdin>",
