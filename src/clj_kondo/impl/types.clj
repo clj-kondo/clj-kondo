@@ -177,6 +177,10 @@
    :ireference #{:imeta}
    :array #{:seqable :ilookup}})
 
+(def cljs-is-a-relations
+  "is-a relations for ClojureScript only."
+  {:var #{:iobj}})
+
 (def could-be-relations
   {:boolean #{:true :false}
    :char-sequence #{:string}
@@ -1229,12 +1233,16 @@
           (lint-map-types! ctx a mval s :opt false))))
 
 (defn implies?
-  "Returns true if every value of tag `t` fits spec `s`."
-  [t s]
-  (or (is-a? t s)
-      (and (nilable? s)
-           (or (identical? :nil t)
-               (is-a? t (unnil s))))))
+  "Returns true if every value of tag `t` fits spec `s` in `lang`."
+  [lang t s]
+  (let [fits (fn [spec]
+               (or (is-a? t spec)
+                   (and (identical? :cljs lang)
+                        (contains? (get cljs-is-a-relations t) spec))))]
+    (or (fits s)
+        (and (nilable? s)
+             (or (identical? :nil t)
+                 (fits (unnil s)))))))
 
 (defn lint-guard!
   "Registers a :weak-guard finding if arg `a` is a guarded local and its guard does not imply spec `s`.
@@ -1244,13 +1252,12 @@
     (let [declared (:declared a)
           proven (cond-> [t]
                    ;; every guard except nil? excludes nil
-                   declared (conj (if (identical? :nil t) declared (unnil declared)))
-                   ;; a cljs var takes with-meta
-                   (and (identical? :var t) (identical? :cljs (:lang call))) (conj :iobj))]
+                   declared (conj (if (identical? :nil t) declared (unnil declared))))
+          lang (:lang call)]
       (when-not (or (identical? :any (unnil s))
                     ;; a number spec also takes the other number types at runtime
                     (is-a? (unnil s) :number)
-                    (some #(implies? % s) proven))
+                    (some #(implies? lang % s) proven))
         (findings/reg-finding! (assoc ctx :config (:config call))
                                {:filename (:filename ctx)
                                 :row (:row a)
