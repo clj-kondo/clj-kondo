@@ -142,6 +142,7 @@ configuration. For general configurations options, go [here](config.md).
     - [Unused referred var](#unused-referred-var)
     - [Use](#use)
     - [Warn on reflection](#warn-on-reflection)
+    - [Weak guard](#weak-guard)
     - [Underscore in namespace](#underscore-in-namespace)
 
 <!-- markdown-toc end -->
@@ -2787,6 +2788,30 @@ namespaces. Defaults to only warning when doing interop.
 
 The value of `:warn-only-on-interop` can be set to `false` to always warn in
 Clojure namespaces.
+
+### Weak guard
+
+*Keyword:* `:weak-guard`.
+
+*Description:* warn when a type check on a local proves less than the guarded call on that local expects. The condition of `if`, `if-not`, `when` or a `cond` clause must be a single check on the local: a core type predicate like `coll?`, `instance?` with a class like `clojure.lang.IMeta` or, in ClojureScript, `satisfies?` with a `cljs.core` protocol. The local must be a direct argument of the guarded expression. This linter requires `:type-mismatch` to be enabled.
+
+*Default level:* `:warning`.
+
+*Example triggers:*
+
+``` clojure
+(if (instance? clojure.lang.IMeta x) (with-meta x m) x)
+(if (instance? clojure.lang.IDeref x) (reset! x 1) x)
+(if (coll? x) (assoc x :a 1) x)
+```
+
+*Example message:* `Guard checks IMeta, but with-meta expects IObj.`
+
+*Fix:* check for the type the call expects: `(instance? clojure.lang.IObj x)`, `(instance? clojure.lang.IAtom x)`, `(associative? x)`.
+
+A check that tells collection kinds apart can also trigger this linter. E.g. `(if (sequential? x) (peek x) x)` warns, since a lazy seq is sequential and `peek` expects a list or vector.
+
+A condition with more than one check, e.g. `(and (coll? x) (record? x))`, a `when` with more than one body form and a call nested deeper in the branch are not linted.
 
 ### Underscore in namespace
 

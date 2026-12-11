@@ -161,7 +161,8 @@
    ;; 202
    'meta {:arities {1 {:ret :nilable/map}}}
    ;; 211
-   'with-meta a->a
+   'with-meta {:arities {2 {:args [:iobj :any]}}
+               :fn #(:tag (first %))}
    ;; 262
    'last seqable->any
    ;; 272
@@ -259,7 +260,9 @@
                                             :spec :any
                                             :last :seqable}]
                                :ret :any}}}
-   ;; 675 'vary-meta
+   ;; 675
+   'vary-meta {:arities {:varargs {:args [:iobj :ifn {:op :rest :spec :any}]}}
+               :fn #(:tag (first %))}
    'lazy-seq {:arities {:varargs {:ret :seq}}}
    ;; 692 'chunk-buffer
    ;; 695 'chunk-append
@@ -546,8 +549,10 @@
    ;; 2383 'reset-vals!
    ;; 2389 'set-validator!
    ;; 2400 'get-validator
-   ;; 2406 'alter-meta!
-   ;; 2416 'reset-meta!
+   ;; 2406
+   'alter-meta! {:arities {:varargs {:args [:ireference :ifn {:op :rest :spec :any}]}}}
+   ;; 2416
+   'reset-meta! {:arities {2 {:args [:ireference :any]}}}
    ;; 2422 'commute
    ;; 2443 'alter
    ;; 2455 'ref-set
@@ -1298,7 +1303,7 @@
 
 (def cljs-core
   (-> clojure-core
-      (dissoc 'cast)
+      (dissoc 'cast 'alter-meta! 'reset-meta!)
       (assoc-in ['instance? :arities 2 :args] [#{:class :fn} :any])
       (assoc-in ['bases :arities 1 :args] [#{:class :fn}])
       (assoc-in ['supers :arities 1 :args] [#{:class :fn}])

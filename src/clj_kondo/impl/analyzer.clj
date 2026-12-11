@@ -43,6 +43,7 @@
     [assoc-some ctx-with-bindings linter-disabled? node->line
      one-of parse-string select-lang sexpr string-from-token symbol-call
      tag assoc-new some']]
+   [clj-kondo.impl.var-info :as var-info]
    [clojure.java.io :as io]
    [clojure.set :as set]
    [clojure.string :as str]
@@ -2811,31 +2812,70 @@
         children (next (:children expr))]
     (run! #(analyze-import-libspec ctx ns-name %) children)))
 
+(defn type-check-tag
+  "Returns the tag that a truthy `(fsym csym x)` proves about x, or nil if unknown.
+  fsym is instance?, satisfies? or implements?.
+  csym is the class or protocol symbol."
+  [ctx fsym csym]
+  (let [ns (namespace/get-namespace ctx (:base-lang ctx) (utils/ns-lang ctx) (-> ctx :ns :name))]
+    (if (identical? :cljs (:lang ctx))
+      (let [table (if (= 'instance? fsym) types/cljs-type->tag types/cljs-protocol->tag)
+            nsym (some-> (namespace csym) symbol)
+            nm (symbol (name csym))]
+        (when-let [t (get table nm)]
+          (when (if nsym
+                  (= 'cljs.core (get (:qualify-ns ns) nsym nsym))
+                  (namespace/core-symbol-in-scope? ctx ns nm))
+            t)))
+      (when (and (= 'instance? fsym)
+                 (nil? (namespace csym)))
+        (get types/class->tag
+             (if (str/includes? (name csym) ".")
+               csym
+               (when (namespace/core-symbol-in-scope? ctx ns csym)
+                 (if-let [package (get (:imports ns) csym)]
+                   (symbol (str package "." csym))
+                   (some-> (get var-info/default-import->qname csym) str symbol)))))))))
+
 (defn narrowings-from-condition
   "Returns the [sym tag] pairs that hold if `condition` is truthy, or nil if
   none.
   A pair comes from `(pred local)` with `pred` a known core type predicate and
   `local` a binding.
+  A pair also comes from `(instance? c local)` with `c` a known class, and in
+  ClojureScript from `(satisfies? p local)` with `p` a known protocol.
   An `and` condition yields the pairs of each of its args."
   [ctx condition]
   (when (identical? :list (tag condition))
     (let [[f arg & more] (:children condition)]
       (when (and f (identical? :token (tag f)))
         (let [fsym (:value f)]
-          (if (= 'and fsym)
+          (cond
+            (= 'and fsym)
             (when-let [pairs (seq (mapcat #(narrowings-from-condition ctx %) (rest (:children condition))))]
               ;; resolution is the costly check, so gate it behind the rest
               (when (namespace/core-symbol-in-scope? ctx 'and)
                 pairs))
-            (when (and arg (nil? more)
-                       (identical? :token (tag arg)))
-              ;; predicate->tag and bindings lookups already constrain fsym and asym
-              (when-let [t (get types/predicate->tag fsym)]
-                (let [asym (:value arg)]
-                  (when (and (get (:bindings ctx) asym)
-                             ;; resolution is the costly check, so gate it behind the rest
-                             (namespace/core-symbol-in-scope? ctx fsym))
-                    [[asym t]]))))))))))
+            (and arg (nil? more)
+                 (identical? :token (tag arg)))
+            ;; predicate->tag and bindings lookups already constrain fsym and asym
+            (when-let [t (get types/predicate->tag fsym)]
+              (let [asym (:value arg)]
+                (when (and (get (:bindings ctx) asym)
+                           ;; resolution is the costly check, so gate it behind the rest
+                           (namespace/core-symbol-in-scope? ctx fsym))
+                  [[asym t]])))
+            (and more (nil? (next more))
+                 (case fsym (instance? satisfies? implements?) true false)
+                 (identical? :token (tag arg))
+                 (identical? :token (tag (first more))))
+            (let [csym (:value arg)
+                  asym (:value (first more))]
+              (when (and (symbol? csym)
+                         (get (:bindings ctx) asym)
+                         (namespace/core-symbol-in-scope? ctx fsym))
+                (when-let [t (type-check-tag ctx fsym csym)]
+                  [[asym t]])))))))))
 
 (defn narrow-bindings
   "Returns ctx with each binding `sym` of `narrowings` narrowed to its `tag` for
@@ -2845,6 +2885,25 @@
   (reduce (fn [ctx [sym tag]]
             (update-in ctx [:bindings sym] vary-meta assoc :narrowed-tag tag))
           ctx narrowings))
+
+(defn with-guard
+  "Returns ctx with :guard set if `condition` is a single type check on a local, or ctx without :guard if not.
+  `narrowings` are the narrowings of `condition`.
+  :guard holds the local, the tag the check proves, a label for the check and the callstack depth."
+  [ctx condition narrowings]
+  (let [children (:children condition)
+        arg (last children)
+        [sym t] (first narrowings)]
+    (if (and sym
+             (nil? (next narrowings))
+             (identical? :token (tag arg))
+             (= sym (:value arg)))
+      (assoc ctx :guard {:sym sym
+                         :tag t
+                         :label (when (= 3 (count children))
+                                  (last (str/split (name (:value (second children))) #"\.")))
+                         :depth (count (:callstack ctx))})
+      (dissoc ctx :guard))))
 
 (defn analyze-and
   "Analyzes the args of `and`.
@@ -2882,9 +2941,11 @@
           (comp (map-indexed
                  (fn [i [test e]]
                    ;; odd i is a test, even i the expr of the test before it
-                   (let [ctx (cond-> branch-ctx
-                               (and narrow? (even? i))
-                               (narrow-bindings (narrowings-from-condition branch-ctx test)))]
+                   (let [ctx (if (and narrow? (even? i))
+                               (let [narrowings (narrowings-from-condition branch-ctx test)]
+                                 (-> (narrow-bindings branch-ctx narrowings)
+                                     (with-guard test narrowings)))
+                               branch-ctx)]
                      (analyze-expression** (assoc ctx :idx i) e))))
                 cat)
           (map vector children (rest children)))))
@@ -2911,7 +2972,7 @@
       (let [branch-ctx (in-branch-ctx ctx)]
         (if narrowings
           (let [branch-ctx (assoc branch-ctx :len (count clauses))]
-            (concat (analyze-expression** (-> branch-ctx (assoc :idx 0) (narrow-bindings narrowings)) then)
+            (concat (analyze-expression** (-> branch-ctx (assoc :idx 0) (narrow-bindings narrowings) (with-guard condition narrowings)) then)
                     (when else (analyze-expression** (assoc branch-ctx :idx 1) else))))
           (analyze-children branch-ctx clauses false))))))
 
@@ -2929,7 +2990,7 @@
       (if narrowings
         (let [branch-ctx (assoc branch-ctx :len 2)]
           (concat (analyze-expression** (assoc branch-ctx :idx 0) then)
-                  (analyze-expression** (-> branch-ctx (assoc :idx 1) (narrow-bindings narrowings)) else)))
+                  (analyze-expression** (-> branch-ctx (assoc :idx 1) (narrow-bindings narrowings) (with-guard condition narrowings)) else)))
         (analyze-children branch-ctx clauses false)))))
 
 (defn analyze-is
@@ -3011,7 +3072,9 @@
         :missing-body-in-when
         "Missing body in when"))
       (analyze-children (in-branch-ctx
-                         (narrow-bindings ctx narrowings))
+                         (-> (narrow-bindings ctx narrowings)
+                             ;; a guard applies to a single body form
+                             (with-guard condition (when-not (next body) narrowings))))
                         body false))))
 
 (defn analyze-clojure-string-replace [ctx expr]

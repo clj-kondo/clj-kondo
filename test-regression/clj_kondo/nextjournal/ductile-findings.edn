@@ -455,6 +455,16 @@
   :langs (),
   :message "Single arg use of -> always returns the arg itself",
   :row 103}
+ {:end-row 531,
+  :type :type-mismatch,
+  :level :error,
+  :filename
+  "test-regression/checkouts/ductile/src/ductile/edi/eurolog/bmw.clj",
+  :col 65,
+  :end-col 72,
+  :langs (),
+  :message "Expected: IObj, received: string.",
+  :row 531}
  {:end-row 462,
   :type :redundant-call,
   :level :info,
