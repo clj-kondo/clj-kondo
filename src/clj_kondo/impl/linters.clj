@@ -3,6 +3,7 @@
   (:refer-clojure :exclude [get-in])
   (:require
    [clj-kondo.impl.analysis :as analysis]
+   [clj-kondo.impl.cache :as cache]
    [clj-kondo.impl.config :as config]
    [clj-kondo.impl.findings :as findings]
    [clj-kondo.impl.namespace :as namespace]
@@ -400,6 +401,27 @@
                                     utils/condition-always-true-msg))
       nil)))
 
+(def built-in-core-vars
+  {[:clj 'clojure.core] (delay (set (keys (cache/from-cache-1 nil :clj 'clojure.core))))
+   [:cljs 'cljs.core] (delay (set (keys (cache/from-cache-1 nil :cljs 'cljs.core))))})
+
+(defn core-var-missing?
+  "Returns true if core-ns in idacs comes from the cache dir and lacks var-sym while the built-in cache has it."
+  [idacs lang core-ns var-sym]
+  (when-let [built-in (get built-in-core-vars [lang core-ns])]
+    (let [core-defs (get-in idacs [lang :defs core-ns])]
+      (and (identical? :disk (:source core-defs))
+           (not (contains? core-defs var-sym))
+           (contains? @built-in var-sym)))))
+
+(defn lint-deferred-core-redefs!
+  "Reports defs that shadow a core var.
+  Skips a var for which core-var-missing? returns true."
+  [ctx idacs]
+  (doseq [{:keys [ctx lang core-ns var-sym finding]} @(:deferred-core-redefs ctx)]
+    (when-not (core-var-missing? idacs lang core-ns var-sym)
+      (findings/reg-finding! ctx finding))))
+
 (defn edit-distance
   "Returns the number of insertions, deletions, substitutions and adjacent
   transpositions that turn string a into string b."
@@ -633,12 +655,13 @@
                                           :message "Redundant fn wrapper"))))))
 
 (defn reg-unresolved-var-usage!
-  [ctx call call? called-fn linted-namespaces resolved-ns call-fn-name caller-ns-sym in-comment unresolved? row col end-row end-col name-row name-col name-end-row name-end-col]
+  [ctx call call? called-fn missing-core? linted-namespaces resolved-ns call-fn-name caller-ns-sym in-comment unresolved? row col end-row end-col name-row name-col name-end-row name-end-col]
   (when (and (not called-fn)
              (not (:interop? call))
              row col end-row end-col
              (contains? linted-namespaces resolved-ns)
-             (not (:resolved-core? call))
+             (or (not (:resolved-core? call))
+                 (and missing-core? (not (:simple? call))))
              ;; the var could be :refer-all'ed, in this case unresolved? is true
              (not in-comment)
              (not unresolved?))
@@ -872,8 +895,11 @@
         name-col (:col name-meta)
         name-end-row (:end-row name-meta)
         name-end-col (:end-col name-meta)
+        missing-core? (and (:resolved-core? call)
+                           (not called-fn)
+                           (core-var-missing? idacs call-lang resolved-ns call-fn-name))
         unresolved-var
-        (reg-unresolved-var-usage! ctx call call? called-fn linted-namespaces resolved-ns call-fn-name caller-ns-sym in-comment unresolved? row col end-row end-col name-row name-col name-end-row name-end-col)
+        (reg-unresolved-var-usage! ctx call call? called-fn missing-core? linted-namespaces resolved-ns call-fn-name caller-ns-sym in-comment unresolved? row col end-row end-col name-row name-col name-end-row name-end-col)
         ;; we can determine if the call was made to another
         ;; file by looking at the base-lang (in case of
         ;; CLJS macro imports or the top-level namespace
@@ -887,7 +913,8 @@
         row-call (:row call)
         valid-call? (or (and in-comment
                              called-fn)
-                        (not unresolved?)
+                        (and (not unresolved?)
+                             (not (and missing-core? (:simple? call))))
                         (when called-fn
                           (or different-file?
                               (not row-called-fn)
