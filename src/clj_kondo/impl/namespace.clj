@@ -311,7 +311,7 @@
                                   (not (contains? (:clojure-excluded ns) var-sym))
                                   (var-info/core-sym? lang var-sym))
                          (if-let [deferred (:deferred-core-redefs ctx)]
-                           (swap! deferred conj {:ctx ctx :lang lang :core-ns core-ns :var-sym var-sym
+                           (swap! deferred conj {:ctx ctx :core-ns core-ns :var-sym var-sym
                                                  :finding (finding core-ns)})
                            (findings/reg-finding! ctx (finding core-ns))))))))
                (when-not temp?

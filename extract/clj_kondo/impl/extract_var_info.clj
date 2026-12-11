@@ -29,6 +29,8 @@
 
   (def clojure-core-syms '%s)
 
+  (def clojure-core-source-syms '%s)
+
   (def cljs-core-syms '%s)
 
   (def default-import->qname '%s)
@@ -152,6 +154,7 @@
         unused-values (extract-unused-values var-info)
         code (format code-template #_predicates-by-ns
                      (print-set-sorted clojure-core-syms)
+                     (print-set-sorted extracted-core-vars)
                      (print-set-sorted cljs-core-vars)
                      (print-map-sorted default-java-imports)
                      (print-set-sorted (vals default-java-imports))

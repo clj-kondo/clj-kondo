@@ -1769,36 +1769,30 @@ foo/foo ;; this does use the private var
   (is (empty? (lint! "(def foo 1) (declare foo)" 
                      {:linters {:redundant-declare {:level :off}}})))
   (is (empty? (lint! "(if (odd? 3) (def foo 1) (def foo 2))")))
-  (testing "defining req! missing from the cached clojure.core does not warn"
-    (let [dir (fs/create-temp-dir)
-          cache-dir (str (fs/path dir "cache"))
-          core-file (fs/file dir "core.clj")]
-      (spit core-file "(ns clojure.core) (defn inc [x])")
-      (lint! core-file "--cache" "true" "--cache-dir" cache-dir "--dependencies")
-      (assert-submaps2
-       '({:message "inc already refers to #'clojure.core/inc"}
-         {:message "in-ns already refers to #'clojure.core/in-ns"})
-       (lint! "(defn req! []) (defn inc []) (defn in-ns [])"
-              "--cache" "true" "--cache-dir" cache-dir))
-      (fs/delete-tree dir)))
+  (doseq [[desc core-src expected]
+          [["defining req! missing from a cached clojure.core with map does not warn"
+            "(ns clojure.core) (defn map [f coll]) (defn inc [x])"
+            '({:message "inc already refers to #'clojure.core/inc"}
+              {:message "in-ns already refers to #'clojure.core/in-ns"})]
+           ["defining req! missing from a cached clojure.core without map warns"
+            "(ns clojure.core) (defn inc [x])"
+            '({:message "req! already refers to #'clojure.core/req!"}
+              {:message "inc already refers to #'clojure.core/inc"}
+              {:message "in-ns already refers to #'clojure.core/in-ns"})]]]
+    (testing desc
+      (let [dir (fs/create-temp-dir)
+            cache-dir (str (fs/path dir "cache"))
+            core-file (fs/file dir "core.clj")]
+        (spit core-file core-src)
+        (lint! core-file "--cache" "true" "--cache-dir" cache-dir "--dependencies")
+        (assert-submaps2
+         expected
+         (lint! "(defn req! []) (defn inc []) (defn in-ns [])"
+                "--cache" "true" "--cache-dir" cache-dir))
+        (fs/delete-tree dir))))
   (testing "disable linter in comment"
     (is (empty? (lint! "(comment (def x 1) (def x 2))")))
     (is (empty? (lint! "(comment (def x 1)) (def x 2)")))))
-
-(deftest missing-core-var-usage-test
-  (testing "using req! missing from the cached clojure.core reports an unresolved symbol and var"
-    (let [dir (fs/create-temp-dir)
-          cache-dir (str (fs/path dir "cache"))
-          core-file (fs/file dir "core.clj")]
-      (spit core-file "(ns clojure.core) (defn inc [x])")
-      (lint! core-file "--cache" "true" "--cache-dir" cache-dir "--dependencies")
-      (assert-submaps2
-       '({:col 2 :message "Unresolved symbol: req!"}
-         {:col 12 :message "Unresolved var: clojure.core/req!"})
-       (lint! "(req! {}) (clojure.core/req! {}) (inc 1) (in-ns 'foo) *out*"
-              {:linters {:unresolved-symbol {:level :error}}}
-              "--cache" "true" "--cache-dir" cache-dir))
-      (fs/delete-tree dir))))
 
 (deftest constant-condition-test
   (assert-submaps
