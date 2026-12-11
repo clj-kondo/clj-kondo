@@ -192,6 +192,7 @@
                  :files files
                  :findings findings
                  :deferred-conditions (atom [])
+                 :deferred-core-redefs (atom [])
                  :kw-lookups (atom [])
                  :namespaces (atom {})
                  :calls-without-analyzer (atom #{})
@@ -258,6 +259,7 @@
                   (do
                     (l/lint-var-usage ctx idacs)
                     (l/lint-deferred-conditions! ctx idacs)
+                    (l/lint-deferred-core-redefs! ctx idacs)
                     (l/lint-unknown-map-keys! ctx idacs)
                     (l/lint-unused-namespaces! ctx idacs)
                     (l/lint-unused-private-vars! ctx)

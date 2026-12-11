@@ -14,6 +14,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
+- [#3087](https://github.com/clj-kondo/clj-kondo/issues/3087): `:redefined-var`: don't warn about a `clojure.core` var that is missing from the cached `clojure.core`. E.g. `(defn req! [])` with Clojure 1.12 in the cache will not warn.
 - [#3083](https://github.com/clj-kondo/clj-kondo/issues/3083): NEW linter: `:weak-guard`: warn when a type check on a local proves less than the guarded call expects. E.g. `(if (instance? clojure.lang.IMeta x) (with-meta x m) x)` will warn. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#weak-guard)
 - `:type-mismatch`: check the first argument of `with-meta`, `vary-meta`, `alter-meta!` and `reset-meta!`. E.g. `(with-meta "foo" {})` will error.
 - `:type-mismatch`: narrow the type of a local after an `instance?` check. E.g. `(when (instance? String x) (assoc x :a 1))` will error.

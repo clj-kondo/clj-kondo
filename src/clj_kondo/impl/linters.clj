@@ -400,6 +400,25 @@
                                     utils/condition-always-true-msg))
       nil)))
 
+(defn core-var-missing?
+  "Returns true if the clojure.core in idacs lacks var-sym.
+  Returns false if that clojure.core is the built-in one or lacks map, or if var-sym is not in var-info/clojure-core-source-syms."
+  [idacs var-sym]
+  (let [core-defs (get-in idacs [:clj :defs 'clojure.core])]
+    (and (not (identical? :built-in (:source core-defs)))
+         (contains? core-defs 'map)
+         (not (contains? core-defs var-sym))
+         (contains? var-info/clojure-core-source-syms var-sym))))
+
+(defn lint-deferred-core-redefs!
+  "Reports defs that shadow a core var.
+  Skips a clojure.core var for which core-var-missing? returns true."
+  [ctx idacs]
+  (doseq [{:keys [ctx core-ns var-sym finding]} @(:deferred-core-redefs ctx)]
+    (when-not (and (= 'clojure.core core-ns)
+                   (core-var-missing? idacs var-sym))
+      (findings/reg-finding! ctx finding))))
+
 (defn edit-distance
   "Returns the number of insertions, deletions, substitutions and adjacent
   transpositions that turn string a into string b."

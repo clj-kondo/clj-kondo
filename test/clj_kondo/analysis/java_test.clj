@@ -1,5 +1,6 @@
 (ns clj-kondo.analysis.java-test
   (:require
+   [babashka.fs :as fs]
    [babashka.process :as p]
    [borkdude.deflet :as deflet]
    [clj-kondo.core :as clj-kondo]
@@ -18,14 +19,17 @@
                 :analysis {:java-class-definitions true
                            :java-class-usages true
                            :java-member-definitions true}}]
-    (if tu/native?
-      (-> (p/sh "./clj-kondo" "--config" (pr-str config) "--lint" (str/join " " lint))
-          :out
-          edn/read-string
-          :analysis)
-      (:analysis
-       (clj-kondo/run! {:lint lint
-                        :config config})))))
+    (fs/with-temp-dir [cache-dir {}]
+      (if tu/native?
+        (-> (p/sh "./clj-kondo" "--config" (pr-str config) "--cache-dir" (str cache-dir)
+                  "--lint" (str/join " " lint))
+            :out
+            edn/read-string
+            :analysis)
+        (:analysis
+         (clj-kondo/run! {:lint lint
+                          :cache-dir (str cache-dir)
+                          :config config}))))))
 
 (deftest jar-classes-test
   (testing "clojure"
