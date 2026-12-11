@@ -16,19 +16,20 @@
           dir (fs/file test-regression-checkouts "ductile")
           config-dir (fs/file dir ".clj-kondo")
           sha "7a8ac74ccbb6962632215137f56ec75999b93d51"
-          url (str "https://x-access-token:"
-                   (System/getenv "GITHUB_DUCTILE_PAT")
-                   "@github.com/nextjournal/ductile")]
+          url "https://github.com/nextjournal/ductile"
+          ;; git reads the token from the environment, never from the URL
+          git (fn [dir & args]
+                (apply p/shell {:dir dir} "git"
+                       "-c" "credential.helper="
+                       "-c" "credential.helper=!f() { echo username=x-access-token; echo \"password=$GITHUB_DUCTILE_PAT\"; }; f"
+                       args))]
       (if (fs/exists? dir)
-        ;; a checkout restored from the CI cache holds the token it was cloned
-        ;; with, which expires
-        (p/shell {:dir dir} "git" "remote" "set-url" "origin" url)
-        (p/shell {:dir test-regression-checkouts}
-                 "git" "clone" "--no-checkout" "--depth" "1" url))
-
-      (p/shell {:dir dir} "git fetch --depth 1 origin" sha)
-      (p/shell {:dir dir} "git fetch  --depth 1 origin" sha)
-      (p/shell {:dir dir} "git checkout --no-overlay" sha "src" "resources" "dev" "test" "bb" ".clj-kondo" "deps.edn")
+        ;; a checkout from an older run holds a token in its remote URL
+        (git dir "remote" "set-url" "origin" url)
+        (git test-regression-checkouts "clone" "--no-checkout" "--depth" "1" url))
+      (git dir "fetch" "--depth" "1" "origin" sha)
+      (git dir "fetch" "--depth" "1" "origin" sha)
+      (git dir "checkout" "--no-overlay" sha "src" "resources" "dev" "test" "bb" ".clj-kondo" "deps.edn")
       (fs/delete-tree (fs/file config-dir ".cache"))
       (let [cp (-> (p/shell {:dir dir :out :string} "clojure -Spath") :out str/trim)]
         (clj-kondo/run! {:config-dir config-dir ;; important to pass this to set the right dir for copy-configs!
