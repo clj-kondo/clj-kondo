@@ -14,6 +14,8 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
+- `:redundant-call`: enable at level `:info` by default. E.g. `(merge {:a 1})` will warn.
+- `:redundant-call`: report a finding in `.cljc` once instead of once per language.
 - [#2868](https://github.com/clj-kondo/clj-kondo/issues/2868): `:single-operand-comparison`: warn on single-arg `distinct?`. E.g. `(distinct? [1 1])` will warn.
 
 ## 2026.12.07

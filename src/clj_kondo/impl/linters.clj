@@ -586,7 +586,10 @@
       :col col
       :end-col end-col
       :type :redundant-call
-      :message (format "Single arg use of %s always returns the arg itself" fn-sym)})))
+      :message (format "Single arg use of %s always returns the arg itself"
+                       (if (utils/one-of (:ns called-fn) [clojure.core cljs.core])
+                         (name fn-sym)
+                         fn-sym))})))
 
 (defn reg-constant-condition!
   [ctx call call? called-fn]
