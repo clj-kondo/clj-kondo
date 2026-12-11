@@ -1780,16 +1780,24 @@ foo/foo ;; this does use the private var
               {:message "inc already refers to #'clojure.core/inc"}
               {:message "in-ns already refers to #'clojure.core/in-ns"})]]]
     (testing desc
-      (let [dir (fs/create-temp-dir)
-            cache-dir (str (fs/path dir "cache"))
-            core-file (fs/file dir "core.clj")]
-        (spit core-file core-src)
-        (lint! core-file "--cache" "true" "--cache-dir" cache-dir "--dependencies")
+      (fs/with-temp-dir [dir {}]
+        (let [cache-dir (str (fs/path dir "cache"))
+              core-file (fs/file dir "core.clj")]
+          (spit core-file core-src)
+          (lint! core-file "--cache" "true" "--cache-dir" cache-dir "--dependencies")
+          (assert-submaps2
+           expected
+           (lint! "(defn req! []) (defn inc []) (defn in-ns [])"
+                  "--cache" "true" "--cache-dir" cache-dir))))))
+  (testing "defining req! missing from a clojure.core linted in the same run does not warn"
+    (fs/with-temp-dir [dir {}]
+      (let [core-file (fs/file dir "core.clj")
+            src-file (fs/file dir "a.clj")]
+        (spit core-file "(ns clojure.core) (defn map [f coll]) (defn inc [x])")
+        (spit src-file "(ns a) (defn req! []) (defn inc [])")
         (assert-submaps2
-         expected
-         (lint! "(defn req! []) (defn inc []) (defn in-ns [])"
-                "--cache" "true" "--cache-dir" cache-dir))
-        (fs/delete-tree dir))))
+         '({:message "inc already refers to #'clojure.core/inc"})
+         (lint! [core-file src-file])))))
   (testing "disable linter in comment"
     (is (empty? (lint! "(comment (def x 1) (def x 2))")))
     (is (empty? (lint! "(comment (def x 1)) (def x 2)")))))

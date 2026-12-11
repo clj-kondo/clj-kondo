@@ -401,11 +401,11 @@
       nil)))
 
 (defn core-var-missing?
-  "Returns true if the clojure.core in idacs comes from the cache dir and lacks var-sym.
-  Returns false if that clojure.core lacks map, or if var-sym is not in var-info/clojure-core-source-syms."
+  "Returns true if the clojure.core in idacs lacks var-sym.
+  Returns false if that clojure.core is the built-in one or lacks map, or if var-sym is not in var-info/clojure-core-source-syms."
   [idacs var-sym]
   (let [core-defs (get-in idacs [:clj :defs 'clojure.core])]
-    (and (identical? :disk (:source core-defs))
+    (and (not (identical? :built-in (:source core-defs)))
          (contains? core-defs 'map)
          (not (contains? core-defs var-sym))
          (contains? var-info/clojure-core-source-syms var-sym))))

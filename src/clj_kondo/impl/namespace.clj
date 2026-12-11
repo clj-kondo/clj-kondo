@@ -310,10 +310,11 @@
                        (when (and (not= ns-sym core-ns)
                                   (not (contains? (:clojure-excluded ns) var-sym))
                                   (var-info/core-sym? lang var-sym))
-                         (if-let [deferred (:deferred-core-redefs ctx)]
-                           (swap! deferred conj {:ctx ctx :core-ns core-ns :var-sym var-sym
-                                                 :finding (finding core-ns)})
-                           (findings/reg-finding! ctx (finding core-ns))))))))
+                         (when-not (:dependencies ctx)
+                           (if-let [deferred (:deferred-core-redefs ctx)]
+                             (swap! deferred conj {:ctx ctx :core-ns core-ns :var-sym var-sym
+                                                   :finding (finding core-ns)})
+                             (findings/reg-finding! ctx (finding core-ns)))))))))
                (when-not temp?
                  (when (and (not (identical? :off (-> config :linters :missing-docstring :level)))
                             (not (:private metadata))
