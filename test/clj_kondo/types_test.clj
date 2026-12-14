@@ -2531,8 +2531,9 @@
       (g data))))" config))))))
 
 (deftest peek-pop-nil-test
-  (is (empty? (lint! "(peek nil) (pop nil) (defn f [{:keys [xs]}] [(peek xs) (pop xs)]) (f {})"
-                     {:linters {:type-mismatch {:level :error}}}))))
+  (is (empty? (lint! "(peek nil) (pop nil) (defn f [{:keys [xs]}] [(peek xs) (pop xs)]) (f {}) (if (pop nil) 1 2)"
+                     {:linters {:type-mismatch {:level :error}
+                                :constant-condition {:level :warning}}}))))
 
 (deftest shared-callee-chain-test
   (let [chain (fn [leaf-body]

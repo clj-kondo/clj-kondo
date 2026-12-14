@@ -433,7 +433,7 @@
                        :ret :any}}}
    ;; 1467
    'pop {:arities {1 {:args [:nilable/stack]
-                      :ret :stack}}}
+                      :ret :nilable/stack}}}
    ;; 1478
    'map-entry? any->boolean
    ;; 1484 'contains?
