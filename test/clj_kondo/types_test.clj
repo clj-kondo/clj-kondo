@@ -99,7 +99,7 @@
       :col 7,
       :level :error,
       :message
-      "Expected: stack (list, vector, etc.), received: set."})
+      "Expected: stack (list, vector, etc.) or nil, received: set."})
    (lint! "(peek #{:a :b :c})"
           {:linters {:type-mismatch {:level :error}}}))
   (testing "No type checking if invalid-arity is disabled"
@@ -2509,6 +2509,46 @@
       (is (empty? (lint! (str prelude "(open foo {})") config))))
     (testing "map-node with :clj-kondo/closed metadata and a dynamic key reports no missing key"
       (is (empty? (lint! (str prelude "(let [k :r-key] (closed foo {k 1}))") config))))))
+
+(deftest map-union-test
+  (let [config {:linters {:type-mismatch {:level :error}}}
+        prelude "(defn f [{:keys [n]}] (inc n))\n"]
+    (testing "a union of maps fits if one member fits"
+      (is (empty? (lint! (str prelude "(f (if (even? 1) {} {:n 1}))") config)))
+      (is (empty? (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {:n 1}))") config))))
+    (testing "a union of maps reports if no member fits"
+      (assert-submaps2
+       '({:row 2 :message "Missing required key: :n"})
+       (lint! (str prelude "(f (if (even? 1) {} {:m 1}))") config))
+      (assert-submaps2
+       '({:row 2 :col 22 :message "Expected: number, received: string."}
+         {:row 2 :col 31 :message "Expected: number, received: string."})
+       (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {:n \"t\"}))") config)))
+    (testing "a union of maps reports the findings of every member"
+      (assert-submaps2
+       '({:row 2 :col 4 :message "Missing required key: :n"}
+         {:row 2 :col 22 :message "Expected: number, received: string."})
+       (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {}))") config)))
+    (testing "an ignore on a fitting union is redundant"
+      (doseq [union ["(if (even? 1) {} {:n 1})" "(if (even? 1) {:n 1} {})"]]
+        (assert-submaps2
+         '({:row 2 :col 3 :message "Redundant ignore"})
+         (lint! (str prelude "#_:clj-kondo/ignore (f " union ")")
+                (assoc-in config [:linters :redundant-ignore :level] :warning)))))
+    (testing "an ignore on a failing union is used"
+      (is (empty? (lint! (str prelude "#_:clj-kondo/ignore (f (if (even? 1) {} {:m 1}))")
+                         (assoc-in config [:linters :redundant-ignore :level] :warning)))))
+    (testing "a seq guard on :notes before the call reports no missing key"
+      (is (empty? (lint! "(defn g [{:keys [notes]}] (peek notes))
+(defn f []
+  (let [data (if (even? 1) {} {:notes [1]})]
+    (when (seq (:notes data))
+      (g data))))" config))))))
+
+(deftest peek-pop-nil-test
+  (is (empty? (lint! "(peek nil) (pop nil) (defn f [{:keys [xs]}] [(peek xs) (pop xs)]) (f {}) (if (pop nil) 1 2)"
+                     {:linters {:type-mismatch {:level :error}
+                                :constant-condition {:level :warning}}}))))
 
 (deftest shared-callee-chain-test
   (let [chain (fn [leaf-body]

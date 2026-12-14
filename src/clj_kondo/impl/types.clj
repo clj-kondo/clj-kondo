@@ -1150,27 +1150,29 @@
 ;; that can never equal a real key
 (def ^:private no-key (Object.))
 
-(defn emit-non-match!
-  ([ctx s arg t] (emit-non-match! ctx s arg t no-key))
+(defn non-match-finding
+  ([ctx s arg t] (non-match-finding ctx s arg t no-key))
   ([ctx s arg t k]
    (let [expected-label (tag->label s)
          offending-tag-label (tag->label t)]
-     (findings/reg-finding! ctx
-                            {:filename (:filename ctx)
-                             :row (:row arg)
-                             :col (:col arg)
-                             :end-row (:end-row arg)
-                             :end-col (:end-col arg)
-                             :type :type-mismatch
-                             :message (str "Expected: " expected-label
-                                           (when (= "true" (System/getenv "CLJ_KONDO_DEV"))
-                                             (format " (%s)" s))
-                                           ", received: " offending-tag-label
-                                           (when (= "true" (System/getenv "CLJ_KONDO_DEV"))
-                                             (format " (%s)" t))
-                                           (if (identical? no-key k)
-                                             "."
-                                             (str " for key " (pr-str k))))}))))
+     {:filename (:filename ctx)
+      :row (:row arg)
+      :col (:col arg)
+      :end-row (:end-row arg)
+      :end-col (:end-col arg)
+      :type :type-mismatch
+      :message (str "Expected: " expected-label
+                    (when (= "true" (System/getenv "CLJ_KONDO_DEV"))
+                      (format " (%s)" s))
+                    ", received: " offending-tag-label
+                    (when (= "true" (System/getenv "CLJ_KONDO_DEV"))
+                      (format " (%s)" t))
+                    (if (identical? no-key k)
+                      "."
+                      (str " for key " (pr-str k))))})))
+
+(defn emit-non-match! [ctx s arg t]
+  (findings/reg-finding! ctx (non-match-finding ctx s arg t)))
 
 (defn emit-more-input-expected! [ctx call arg]
   (let [expr (or arg call)]
@@ -1183,54 +1185,63 @@
                             :type :type-mismatch
                             :message "Insufficient input."})))
 
-(defn emit-missing-required-key! [ctx arg k]
-  (findings/reg-finding! ctx
-                         {:filename (:filename ctx)
-                          :row (:row arg)
-                          :col (:col arg)
-                          :end-row (:end-row arg)
-                          :end-col (:end-col arg)
-                          :type :type-mismatch
-                          :message (str "Missing required key: " (pr-str k))}))
+(defn missing-required-key-finding [ctx arg k]
+  {:filename (:filename ctx)
+   :row (:row arg)
+   :col (:col arg)
+   :end-row (:end-row arg)
+   :end-col (:end-col arg)
+   :type :type-mismatch
+   :message (str "Missing required key: " (pr-str k))})
 
-(declare lint-map!)
+(declare map-findings)
 
-(defn lint-map-types! [ctx arg mval spec spec-key required?]
+(defn map-types-findings [ctx arg mval spec spec-key required?]
   ;; a statically unknown key could be any of the required keys
   (let [required? (and required? (not (contains? mval ::unknown)))]
-    (doseq [[k target] (get spec spec-key)]
-      (if-let [v (get mval k)]
-        (when-let [t (type-utils/resolve-arg-type ctx v)]
-          (if (= :keys (:op target))
-            ;; a position-stripped entry cannot anchor nested findings,
-            ;; fall back to the argument
-            (lint-map! ctx target (if (:row v) v arg) t)
-            ;; target may be a union, e.g. an inferred key value spec
-            (when-not (tag-matches? t target)
-              ;; an in-run entry points at the offending value. One resolved
-              ;; through the cache is position-stripped, see strip-positions:
-              ;; report at the argument, naming the key
-              (if (:row v)
-                (emit-non-match! ctx target v t)
-                (emit-non-match! ctx target arg t k)))))
-        (when required?
-          (emit-missing-required-key! ctx arg k))))))
+    (into []
+          (mapcat
+           (fn [[k target]]
+             (if-let [v (get mval k)]
+               (when-let [t (type-utils/resolve-arg-type ctx v)]
+                 (if (= :keys (:op target))
+                   ;; a position-stripped entry cannot anchor nested findings,
+                   ;; fall back to the argument
+                   (map-findings ctx target (if (:row v) v arg) t)
+                   ;; target may be a union, e.g. an inferred key value spec
+                   (when-not (tag-matches? t target)
+                     ;; an in-run entry points at the offending value. One resolved
+                     ;; through the cache is position-stripped, see strip-positions:
+                     ;; report at the argument, naming the key
+                     [(if (:row v)
+                        (non-match-finding ctx target v t)
+                        (non-match-finding ctx target arg t k))])))
+               (when required?
+                 [(missing-required-key-finding ctx arg k)]))))
+          (get spec spec-key))))
 
-(defn lint-map! [ctx s a t]
+(defn map-findings
+  "Returns the findings of arg a with tag t against map spec s."
+  [ctx s a t]
   (cond (and (:nilable s) (= :nil t))
         nil
         (keyword? t)
         (when-not (match? t :map)
-          (emit-non-match! ctx :map a t))
+          [(non-match-finding ctx :map a t)])
         (set? t)
-        (doseq [m t]
-          (when (map? m)
-            (lint-map! ctx s a m)))
+        ;; a union fits if one of its members fits, as in match?
+        (let [per-member (map (fn [m] [m (map-findings ctx s a m)]) t)]
+          (when (every? (comp seq second) per-member)
+            (into [] (comp (filter (comp map? first)) (mapcat second) (distinct))
+                  per-member)))
         :else
-        (when-let [mval (-> t :val)]
+        (when-let [mval (:val t)]
           ;; absence proves a missing key only in a closed map
-          (lint-map-types! ctx a mval s :req (:closed t))
-          (lint-map-types! ctx a mval s :opt false))))
+          (into (map-types-findings ctx a mval s :req (:closed t))
+                (map-types-findings ctx a mval s :opt false)))))
+
+(defn lint-map! [ctx s a t]
+  (run! #(findings/reg-finding! ctx %) (map-findings ctx s a t)))
 
 (defn implies?
   "Returns true if every value of tag `t` fits spec `s` in `lang`."
