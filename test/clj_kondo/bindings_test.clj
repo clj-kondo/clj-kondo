@@ -725,6 +725,28 @@
      (lint! "(let [{:keys [x & :y & :z]} {}] x)"
             '{:linters {:unresolved-symbol {:level :error}}}))))
 
+(deftest nested-required-keys-test
+  (let [nested "(defn f [{{:keys! [id]} :payload}] id)\n"]
+    (testing "a nested :keys! form requires its keys, issue #3090"
+      (assert-submaps2
+       '({:row 2 :col 14 :message "Missing required key: :id"})
+       (lint! (str nested "(f {:payload {}})") type-config))
+      (is (empty? (lint! (str nested "(f {:payload {:id 1}})") type-config))))
+    (testing "a nested :keys! form requires its lookup key"
+      (assert-submaps2
+       '({:row 2 :col 4 :message "Missing required key: :payload"})
+       (lint! (str nested "(f {})") type-config))))
+  (testing "a :keys! form two levels deep requires its keys"
+    (assert-submaps2
+     '({:row 2 :message "Missing required key: :id"})
+     (lint! "(defn f [{{{:keys! [id]} :b} :a}] id)\n(f {:a {:b {}}})" type-config)))
+  (testing ":missing in a nested form keeps its keys optional"
+    (is (empty? (lint! "(defn f [{{:keys! [id] :missing m} :payload}] [id m]) (f {:payload {}})"
+                       type-config))))
+  (testing "a :keys! form nested in a vector requires no keys"
+    (is (empty? (lint! "(defn f [{[{:keys! [id]}] :items}] id) (f {:items [{}]})"
+                       type-config)))))
+
 (deftest req!-destructuring-test
   (testing ":req! binds its entries"
     (is (empty? (lint! "(let [{:req! {a :x {:keys [b]} :y} :as m} {:x 1 :y {}}] [a b m])"

@@ -448,6 +448,8 @@
           ;; keys of the whole form
           all-node (volatile! nil)
           nested-keys (volatile! [])
+          ;; the required-keys spec of a nested map form, per lookup key
+          nested-req (volatile! {})
           ;; Every key the form reads, the one thing :or is checked against:
           ;; {:keys {key {:bindings [b ..] :required bool}} :names {name key}}.
           ;; :bindings is empty for a key after & and for a nested form. A key
@@ -639,7 +641,10 @@
                           (vswap! key-bindings conj
                                   [mk b (defaulted? (:name b) mk)]))
                         ;; a nested form reads the key without binding a name
-                        (note-key! mk b required-entry?)))
+                        (note-key! mk b required-entry?)
+                        (when-let [s (when-not (defaulted? nil mk)
+                                       (:keys-spec (meta bnds)))]
+                          (vswap! nested-req assoc mk s))))
                     (recur rest-kvs (merge res bnds
                                            {:analyzed (analyze-expression** ctx v)})))))
           (let [res (if-let [all-expr @all-node]
@@ -661,7 +666,8 @@
                                       :exclude-destructured-as)
                                   (assoc :mark-bindings-used? true))]
                         (merge res (extract-bindings ctx all-expr scoped-expr all-opts)))
-                      res)]
+                      res)
+                req (merge req @nested-req)]
             (cond-> res
               (and (seq req) (not missing?)) (vary-meta assoc :keys-spec {:op :keys :req req})
               (seq @key-bindings) (vary-meta assoc :key-bindings @key-bindings))))))))
