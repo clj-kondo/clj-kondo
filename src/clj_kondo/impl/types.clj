@@ -1223,9 +1223,15 @@
         (when-not (match? t :map)
           (emit-non-match! ctx :map a t))
         (set? t)
-        (doseq [m t]
-          (when (map? m)
-            (lint-map! ctx s a m)))
+        ;; a union fits if one of its members fits, as in match?
+        (let [results (map (fn [m]
+                             (let [fs (atom [])]
+                               (lint-map! (assoc ctx :findings fs) s a m)
+                               [m @fs]))
+                           t)]
+          (when (every? (comp seq second) results)
+            (when-let [fs (some (fn [[m fs]] (when (map? m) fs)) results)]
+              (swap! (:findings ctx) into fs))))
         :else
         (when-let [mval (-> t :val)]
           ;; absence proves a missing key only in a closed map

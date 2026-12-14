@@ -2510,6 +2510,26 @@
     (testing "map-node with :clj-kondo/closed metadata and a dynamic key reports no missing key"
       (is (empty? (lint! (str prelude "(let [k :r-key] (closed foo {k 1}))") config))))))
 
+(deftest map-union-test
+  (let [config {:linters {:type-mismatch {:level :error}}}
+        prelude "(defn f [{:keys [n]}] (inc n))\n"]
+    (testing "a union of maps fits if one member fits"
+      (is (empty? (lint! (str prelude "(f (if (even? 1) {} {:n 1}))") config)))
+      (is (empty? (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {:n 1}))") config))))
+    (testing "a union of maps reports if no member fits"
+      (assert-submaps2
+       '({:row 2 :message "Missing required key: :n"})
+       (lint! (str prelude "(f (if (even? 1) {} {:m 1}))") config))
+      (assert-submaps2
+       '({:row 2 :message "Expected: number, received: string."})
+       (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {:n \"t\"}))") config)))
+    (testing "a seq guard on :notes before the call reports no missing key"
+      (is (empty? (lint! "(defn g [{:keys [notes]}] (peek notes))
+(defn f []
+  (let [data (if (even? 1) {} {:notes [1]})]
+    (when (seq (:notes data))
+      (g data))))" config))))))
+
 (deftest shared-callee-chain-test
   (let [chain (fn [leaf-body]
                 (str "(declare a40)"
