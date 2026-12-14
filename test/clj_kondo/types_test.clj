@@ -99,7 +99,7 @@
       :col 7,
       :level :error,
       :message
-      "Expected: stack (list, vector, etc.), received: set."})
+      "Expected: stack (list, vector, etc.) or nil, received: set."})
    (lint! "(peek #{:a :b :c})"
           {:linters {:type-mismatch {:level :error}}}))
   (testing "No type checking if invalid-arity is disabled"
@@ -2529,6 +2529,10 @@
   (let [data (if (even? 1) {} {:notes [1]})]
     (when (seq (:notes data))
       (g data))))" config))))))
+
+(deftest peek-pop-nil-test
+  (is (empty? (lint! "(peek nil) (pop nil) (defn f [{:keys [xs]}] [(peek xs) (pop xs)]) (f {})"
+                     {:linters {:type-mismatch {:level :error}}}))))
 
 (deftest shared-callee-chain-test
   (let [chain (fn [leaf-body]

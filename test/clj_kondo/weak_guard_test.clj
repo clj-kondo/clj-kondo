@@ -66,9 +66,9 @@
   (testing "sequential? warns on peek and coll? warns on pop in cond"
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 41, :level :warning,
-        :message "Guard checks sequential collection, but peek expects stack (list, vector, etc.)."}
+        :message "Guard checks sequential collection, but peek expects stack (list, vector, etc.) or nil."}
        {:file "<stdin>", :row 1, :col 59, :level :warning,
-        :message "Guard checks collection, but pop expects stack (list, vector, etc.)."})
+        :message "Guard checks collection, but pop expects stack (list, vector, etc.) or nil."})
      (lint! "(defn f [x] (cond (sequential? x) (peek x) (coll? x) (pop x)))" config)))
   (testing "coll? warns on assoc in the else branch of if-not"
     (assert-submaps2
@@ -119,7 +119,7 @@
   (testing "sequential? in a nested when warns on peek"
     (assert-submaps2
      '({:file "<stdin>", :row 1, :col 57, :level :warning,
-        :message "Guard checks sequential collection, but peek expects stack (list, vector, etc.)."})
+        :message "Guard checks sequential collection, but peek expects stack (list, vector, etc.) or nil."})
      (lint! "(defn f [x] (when (coll? x) (when (sequential? x) (peek x))))" config))))
 
 (deftest cljs-test

@@ -14,7 +14,8 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
-- [#3089](https://github.com/clj-kondo/clj-kondo/issues/3089): `:type-mismatch`: check a union of maps against a map spec the same way as other unions: report only if no map in the union fits. E.g. `(f (if x {} {:a 1}))` with `f` requiring key `:a` will not error.
+- `:type-mismatch`: accept `nil` in `peek` and `pop`. E.g. `(peek nil)` will not error.
+- [#3089](https://github.com/clj-kondo/clj-kondo/issues/3089): `:type-mismatch`: don't report a union of maps if one map in it fits the map spec. E.g. `(f (if x {} {:a 1}))` with `f` requiring key `:a` will not error.
 - [#3087](https://github.com/clj-kondo/clj-kondo/issues/3087): `:redefined-var`: don't warn about a `clojure.core` var that is missing from the cached `clojure.core`. E.g. `(defn req! [])` with Clojure 1.12 in the cache will not warn.
 - [#3083](https://github.com/clj-kondo/clj-kondo/issues/3083): NEW linter: `:weak-guard`: warn when a type check on a local proves less than the guarded call expects. E.g. `(if (instance? clojure.lang.IMeta x) (with-meta x m) x)` will warn. See [docs](https://github.com/clj-kondo/clj-kondo/blob/master/doc/linters.md#weak-guard)
 - `:type-mismatch`: check the first argument of `with-meta`, `vary-meta`, `alter-meta!` and `reset-meta!`. E.g. `(with-meta "foo" {})` will error.

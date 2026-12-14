@@ -429,10 +429,10 @@
    ;; 1451
    'identity a->a
    ;; 1459
-   'peek {:arities {1 {:args [:stack]
+   'peek {:arities {1 {:args [:nilable/stack]
                        :ret :any}}}
    ;; 1467
-   'pop {:arities {1 {:args [:stack]
+   'pop {:arities {1 {:args [:nilable/stack]
                       :ret :stack}}}
    ;; 1478
    'map-entry? any->boolean
