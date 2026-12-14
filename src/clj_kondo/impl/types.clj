@@ -1224,15 +1224,16 @@
           (emit-non-match! ctx :map a t))
         (set? t)
         ;; a union fits if one of its members fits, as in match?
-        (let [results (map (fn [m]
-                             (let [fs (atom [])]
-                               (lint-map! (assoc ctx :findings fs) s a m)
-                               [m @fs]))
-                           t)]
+        ;; ignores apply only to the findings this union reports
+        (let [results (mapv (fn [m]
+                              (let [fs (atom [])]
+                                (lint-map! (assoc ctx :findings fs :ignores (atom {})) s a m)
+                                [m @fs]))
+                            t)]
           (when (every? (comp seq second) results)
-            (swap! (:findings ctx) into
-                   (comp (filter (comp map? first)) (mapcat second) (distinct))
-                   results)))
+            (run! #(findings/reg-finding! ctx %)
+                  (into [] (comp (filter (comp map? first)) (mapcat second) (distinct))
+                        results))))
         :else
         (when-let [mval (-> t :val)]
           ;; absence proves a missing key only in a closed map

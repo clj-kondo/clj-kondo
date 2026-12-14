@@ -2529,6 +2529,15 @@
        '({:row 2 :col 4 :message "Missing required key: :n"}
          {:row 2 :col 22 :message "Expected: number, received: string."})
        (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {}))") config)))
+    (testing "an ignore on a fitting union is redundant"
+      (doseq [union ["(if (even? 1) {} {:n 1})" "(if (even? 1) {:n 1} {})"]]
+        (assert-submaps2
+         '({:row 2 :col 3 :message "Redundant ignore"})
+         (lint! (str prelude "#_:clj-kondo/ignore (f " union ")")
+                (assoc-in config [:linters :redundant-ignore :level] :warning)))))
+    (testing "an ignore on a failing union is used"
+      (is (empty? (lint! (str prelude "#_:clj-kondo/ignore (f (if (even? 1) {} {:m 1}))")
+                         (assoc-in config [:linters :redundant-ignore :level] :warning)))))
     (testing "a seq guard on :notes before the call reports no missing key"
       (is (empty? (lint! "(defn g [{:keys [notes]}] (peek notes))
 (defn f []
