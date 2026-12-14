@@ -2521,8 +2521,14 @@
        '({:row 2 :message "Missing required key: :n"})
        (lint! (str prelude "(f (if (even? 1) {} {:m 1}))") config))
       (assert-submaps2
-       '({:row 2 :message "Expected: number, received: string."})
+       '({:row 2 :col 22 :message "Expected: number, received: string."}
+         {:row 2 :col 31 :message "Expected: number, received: string."})
        (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {:n \"t\"}))") config)))
+    (testing "a union of maps reports the findings of every member"
+      (assert-submaps2
+       '({:row 2 :col 4 :message "Missing required key: :n"}
+         {:row 2 :col 22 :message "Expected: number, received: string."})
+       (lint! (str prelude "(f (if (even? 1) {:n \"s\"} {}))") config)))
     (testing "a seq guard on :notes before the call reports no missing key"
       (is (empty? (lint! "(defn g [{:keys [notes]}] (peek notes))
 (defn f []

@@ -1230,8 +1230,9 @@
                                [m @fs]))
                            t)]
           (when (every? (comp seq second) results)
-            (when-let [fs (some (fn [[m fs]] (when (map? m) fs)) results)]
-              (swap! (:findings ctx) into fs))))
+            (swap! (:findings ctx) into
+                   (comp (filter (comp map? first)) (mapcat second) (distinct))
+                   results)))
         :else
         (when-let [mval (-> t :val)]
           ;; absence proves a missing key only in a closed map
