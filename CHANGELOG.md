@@ -14,7 +14,7 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 ## Unreleased
 
-- [#3090](https://github.com/clj-kondo/clj-kondo/issues/3090): `:type-mismatch`: check the required keys of a nested `:keys!` form in a fn param. E.g. `(defn f [{{:keys! [id]} :payload}] id) (f {:payload {}})` will error.
+- [#3090](https://github.com/clj-kondo/clj-kondo/issues/3090): `:type-mismatch`: check the required keys of a nested `:keys!`, `:strs!`, `:syms!` or `:req!` form in a fn param. E.g. `(defn f [{{:keys! [id]} :payload}] id) (f {:payload {}})` will error.
 - `:type-mismatch`: accept `nil` in `peek` and `pop`. E.g. `(peek nil)` will not error.
 - [#3089](https://github.com/clj-kondo/clj-kondo/issues/3089): `:type-mismatch`: don't report a union of maps if one member of the union fits the map spec. E.g. `(f (if x {} {:a 1}))` with `f` requiring key `:a` will not error.
 - [#3087](https://github.com/clj-kondo/clj-kondo/issues/3087): `:redefined-var`: don't warn about a `clojure.core` var that is missing from the cached `clojure.core`. E.g. `(defn req! [])` with Clojure 1.12 in the cache will not warn.
