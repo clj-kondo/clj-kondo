@@ -16,7 +16,7 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
-- [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies`: don't collect data for `:unknown-map-key` and `:constant-condition`, which lowers memory usage.
+- [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies`: don't collect data for `:unknown-map-key`, `:constant-condition` and unused bindings, which lowers memory usage.
 - [#3090](https://github.com/clj-kondo/clj-kondo/issues/3090): `:type-mismatch`: check the required keys of a nested `:keys!`, `:strs!`, `:syms!` or `:req!` form in a fn param. E.g. `(defn f [{{:keys! [id]} :payload}] id) (f {:payload {}})` will error.
 - `:type-mismatch`: accept `nil` in `peek` and `pop`. E.g. `(peek nil)` will not error.
 - [#3089](https://github.com/clj-kondo/clj-kondo/issues/3089): `:type-mismatch`: don't report a union of maps if one member of the union fits the map spec. E.g. `(f (if x {} {:a 1}))` with `f` requiring key `:a` will not error.
