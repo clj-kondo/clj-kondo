@@ -4,6 +4,8 @@ For a list of breaking changes, check [here](#breaking-changes).
 
 [Clj-kondo](https://github.com/clj-kondo/clj-kondo): static analyzer and linter for Clojure code that sparks joy ✨
 
+Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this work possible.
+
 <!-- Dev checklist: -->
 
 <!-- - [ ] fill in empty doc links in changelogs -->
