@@ -1,6 +1,7 @@
 (ns clj-kondo.impl.core-test
   (:require
    [clj-kondo.core :as clj-kondo]
+   [clj-kondo.impl.analyzer :as ana]
    [clj-kondo.impl.core :as core-impl]
    [clojure.test :refer [deftest is testing]]))
 
@@ -38,3 +39,15 @@
         (is (nil? (:kw-lookups ctx)))
         (is (nil? (:deferred-conditions ctx)))
         (is (empty? (ns-bindings ctx)))))))
+
+(deftest parallel-error-test
+  (testing "run! with :parallel rethrows a StackOverflowError from a worker"
+    (let [result (future
+                   (with-redefs [ana/analyze-input (fn [& _] (throw (StackOverflowError.)))]
+                     (try
+                       (with-in-str "(ns foo)"
+                         (clj-kondo/run! {:lint ["-"] :parallel true :cache false}))
+                       :no-error
+                       (catch StackOverflowError _ :thrown))))]
+      (is (= :thrown (deref result 10000 :timeout)))
+      (future-cancel result))))

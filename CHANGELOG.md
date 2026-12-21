@@ -16,6 +16,7 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- `--parallel`: an `Error` in a worker thread ends the run instead of hanging it. E.g. an `OutOfMemoryError` will exit with an error.
 - [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies`: don't collect data for `:unknown-map-key`, `:constant-condition` and unused bindings, which lowers memory usage.
 - [#3090](https://github.com/clj-kondo/clj-kondo/issues/3090): `:type-mismatch`: check the required keys of a nested `:keys!`, `:strs!`, `:syms!` or `:req!` form in a fn param. E.g. `(defn f [{{:keys! [id]} :payload}] id) (f {:payload {}})` will error.
 - `:type-mismatch`: accept `nil` in `peek` and `pop`. E.g. `(peek nil)` will not error.
