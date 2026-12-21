@@ -418,7 +418,7 @@
                 (:clj-kondo/skip-reg-binding binding))
     (when (:analyze-locals? ctx)
       (analysis/reg-local! ctx (:filename ctx) binding))
-    (when-not (:dependencies ctx)
+    (when-not (or (:dependencies ctx) (:skip-lint ctx))
       (let [binding (if (:mark-bindings-used? ctx)
                       (assoc binding :clj-kondo/mark-used true)
                       binding)
