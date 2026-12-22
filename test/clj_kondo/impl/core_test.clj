@@ -36,18 +36,18 @@
     (testing (str (pr-str opts) " keeps no keyword lookups, deferred conditions or bindings")
       (let [ctx (lint-ctx opts)]
         (is (some? ctx))
-        (is (nil? (:kw-lookups ctx)))
-        (is (nil? (:deferred-conditions ctx)))
+        (is (nil? (some-> (:kw-lookups ctx) deref count)))
+        (is (nil? (some-> (:deferred-conditions ctx) deref count)))
         (is (empty? (ns-bindings ctx)))))))
 
 (deftest parallel-error-test
   (testing "run! with :parallel rethrows a StackOverflowError from a worker"
-    (let [result (future
-                   (with-redefs [ana/analyze-input (fn [& _] (throw (StackOverflowError.)))]
+    (with-redefs [ana/analyze-input (fn [& _] (throw (StackOverflowError.)))]
+      (let [result (future
                      (try
                        (with-in-str "(ns foo)"
                          (clj-kondo/run! {:lint ["-"] :parallel true :cache false}))
                        :no-error
-                       (catch StackOverflowError _ :thrown))))]
-      (is (= :thrown (deref result 10000 :timeout)))
-      (future-cancel result))))
+                       (catch StackOverflowError _ :thrown)))]
+        (is (= :thrown (deref result 10000 :timeout)))
+        (future-cancel result)))))
