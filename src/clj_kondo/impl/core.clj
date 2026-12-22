@@ -389,14 +389,22 @@
         _ (reset! (:sources ctx) []) ;; clean up garbage
         cnt (+ 2 (int (* 0.6 (.. Runtime getRuntime availableProcessors))))
         latch (java.util.concurrent.CountDownLatch. cnt)
-        es (java.util.concurrent.Executors/newFixedThreadPool cnt)]
+        es (java.util.concurrent.Executors/newFixedThreadPool cnt)
+        error (java.util.concurrent.atomic.AtomicReference.)]
     (dotimes [_ cnt]
       (.execute es
                 (bound-fn []
-                  (analyze-task ctx deque dev?)
-                (.countDown latch))))
+                  (try
+                    (analyze-task ctx deque dev?)
+                    (catch Throwable e
+                      (.compareAndSet error nil e)
+                      (.clear deque))
+                    (finally
+                      (.countDown latch))))))
     (.await latch)
-    (.shutdown es)))
+    (.shutdown es)
+    (when-let [^Throwable e (.get error)]
+      (throw e))))
 
 ;;;; file processing
 

@@ -196,21 +196,22 @@ Options:
        @v#)
     `(do ~expr)))
 
+(defn exit-code [& options]
+  (try (apply main options)
+       (catch Throwable e
+         (if @core-impl/dev? (throw e)
+             (do
+               ;; can't use clojure.stacktrace here, due to
+               ;; https://dev.clojure.org/jira/browse/CLJ-2502
+               (binding [*out* *err*]
+                 (println "Unexpected error. Please report an issue."))
+               (.printStackTrace e)
+               124)))))
+
 (defn -main [& options]
-  (let [exit-code
-        (try (apply main options)
-             (catch Throwable e
-               (if core-impl/dev? (throw e)
-                   (do
-                     ;; can't use clojure.stacktrace here, due to
-                     ;; https://dev.clojure.org/jira/browse/CLJ-2502
-                     (binding [*out* *err*]
-                       (println "Unexpected error. Please report an issue."))
-                     (.printStackTrace e)
-                     ;; unexpected error
-                     124))))]
+  (let [code (apply exit-code options)]
     (flush)
-    (System/exit exit-code)))
+    (System/exit code)))
 
 ;;;; Scratch
 

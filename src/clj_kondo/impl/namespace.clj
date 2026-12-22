@@ -418,12 +418,13 @@
                 (:clj-kondo/skip-reg-binding binding))
     (when (:analyze-locals? ctx)
       (analysis/reg-local! ctx (:filename ctx) binding))
-    (let [binding (if (:mark-bindings-used? ctx)
-                    (assoc binding :clj-kondo/mark-used true)
-                    binding)
-          {:keys [base-lang namespaces]} ctx]
-      (swap! namespaces update-in [base-lang (ns-lang ctx) ns-sym :bindings]
-             conj binding)))
+    (when-not (or (:dependencies ctx) (:skip-lint ctx))
+      (let [binding (if (:mark-bindings-used? ctx)
+                      (assoc binding :clj-kondo/mark-used true)
+                      binding)
+            {:keys [base-lang namespaces]} ctx]
+        (swap! namespaces update-in [base-lang (ns-lang ctx) ns-sym :bindings]
+               conj binding))))
   nil)
 
 (defn reg-destructuring-default!

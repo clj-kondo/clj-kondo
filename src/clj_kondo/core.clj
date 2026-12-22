@@ -191,9 +191,9 @@
                  :sources (atom [])
                  :files files
                  :findings findings
-                 :deferred-conditions (atom [])
+                 :deferred-conditions (when-not (or dependencies skip-lint) (atom []))
                  :deferred-core-redefs (atom [])
-                 :kw-lookups (atom [])
+                 :kw-lookups (when-not (or dependencies skip-lint) (atom []))
                  :namespaces (atom {})
                  :calls-without-analyzer (atom #{})
                  :analysis analysis
