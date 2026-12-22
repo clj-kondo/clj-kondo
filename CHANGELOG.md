@@ -16,6 +16,7 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- Exit with code 124 and print `Unexpected error. Please report an issue.` on an unexpected error.
 - `--parallel`: an `Error` in a worker thread ends the run instead of hanging it. E.g. an `OutOfMemoryError` will exit with an error.
 - [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies` and `--skip-lint`: don't keep keyword lookups, deferred conditions and local bindings, which lowers memory usage.
 - [#3090](https://github.com/clj-kondo/clj-kondo/issues/3090): `:type-mismatch`: check the required keys of a nested `:keys!`, `:strs!`, `:syms!` or `:req!` form in a fn param. E.g. `(defn f [{{:keys! [id]} :payload}] id) (f {:payload {}})` will error.

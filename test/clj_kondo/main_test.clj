@@ -2,7 +2,8 @@
   (:require
    [babashka.fs :as fs]
    [clj-kondo.core :as clj-kondo]
-   [clj-kondo.main :refer [main]]
+   [clj-kondo.impl.core :as core-impl]
+   [clj-kondo.main :refer [main exit-code]]
    [clj-kondo.test-utils :as tu :refer
     [lint! assert-submaps assert-submap submap?
      make-dirs rename-path remove-dir assert-submaps2]]
@@ -4346,6 +4347,15 @@ x"
                    (lint! "(ns foo (:refer-global :only [String] :rename {String Str})) Str String"
                           {:linters {:unresolved-symbol {:level :error}}}
                           "--lang" "cljs")))
+
+(deftest unexpected-error-test
+  (testing "an unexpected error returns 124 and prints Unexpected error. Please report an issue."
+    (let [e (doto (OutOfMemoryError.) (.setStackTrace (make-array StackTraceElement 0)))
+          err (java.io.StringWriter.)]
+      (with-redefs [main (fn [& _] (throw e))
+                    core-impl/dev? (delay false)]
+        (is (= 124 (binding [*err* err] (exit-code "--lint" "-"))))
+        (is (str/includes? (str err) "Unexpected error. Please report an issue."))))))
 
 ;;;; Scratch
 
