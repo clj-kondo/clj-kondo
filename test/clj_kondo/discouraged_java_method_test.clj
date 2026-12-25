@@ -17,3 +17,11 @@
      :message "Don't use System/exit directly"}]
    (lint! "(defn foo [x] (System/exit x)) System/exit #_:clj-kondo/ignore System/exit"
           '{:linters  {:discouraged-java-method {java.lang.System {exit {:message "Don't use System/exit directly"}}}}})))
+
+(deftest import-shadows-default-import-test
+  (testing "the config of my.pkg.ProcessHandle applies to an imported my.pkg.ProcessHandle"
+    (assert-submaps2
+     [{:row 1 :col 43 :level :warning :message "my.pkg"}]
+     (lint! "(ns foo (:import [my.pkg ProcessHandle])) (ProcessHandle/of 1)"
+            '{:linters {:discouraged-java-method {my.pkg.ProcessHandle {of {:message "my.pkg"}}
+                                                  java.lang.ProcessHandle {of {:message "java.lang"}}}}}))))

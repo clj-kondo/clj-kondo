@@ -280,6 +280,25 @@
         :row 16}]
       java-class-usages)))
 
+(deftest import-shadows-default-import-test
+  (fs/with-temp-dir [dir {}]
+    (let [file (fs/file dir "foo.clj")]
+      (spit file "(ns foo (:import [my.pkg ProcessHandle StackWalker Thread]))
+(ProcessHandle/of 1)
+(StackWalker.)
+(instance? Thread 1)
+(instance? String 1)")
+      (testing "an import of my.pkg classes takes precedence over the java.lang default imports"
+        (is (= [[2 "my.pkg.ProcessHandle"]
+                [3 "my.pkg.StackWalker"]
+                [4 "my.pkg.Thread"]
+                [5 "java.lang.String"]]
+               (->> (:java-class-usages (analyze [(str file)]))
+                    (remove :import)
+                    (map (juxt :row :class))
+                    distinct
+                    sort)))))))
+
 (deftest issue-2288-test
   (deflet/deflet
     (def deps '{:deps {com.google.cloud/google-cloud-vision {:mvn/version "3.32.0"}}

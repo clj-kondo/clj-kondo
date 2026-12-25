@@ -16,6 +16,8 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- `:unresolved-symbol`: recognize the classes that Clojure 1.13 imports by default, regardless of the Clojure version of the project. E.g. `ExceptionInfo` without an import will not error, also with Clojure 1.12.
+- An explicit import takes precedence over a default import of the same name. E.g. `StackWalker` is `my.pkg.StackWalker` after `(:import [my.pkg StackWalker])` with Clojure 1.12.
 - Exit with code 124 and print `Unexpected error. Please report an issue.` on an unexpected error.
 - `--parallel`: an `Error` in a worker thread ends the run instead of hanging it. E.g. an `OutOfMemoryError` will exit with an error.
 - [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies` and `--skip-lint`: don't keep keyword lookups, deferred conditions and local bindings, which lowers memory usage.

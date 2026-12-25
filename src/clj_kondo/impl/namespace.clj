@@ -866,7 +866,8 @@
                       core?
                       (assoc :resolved-core? resolved-core?))))
                 (when-let [[class-name package]
-                           (or (when (identical? :clj lang)
+                           (or (find (:imports ns) ns-sym)
+                               (when (identical? :clj lang)
                                  (or (when-let [[class fq] (find var-info/default-import->qname ns-sym)]
                                        ;; TODO: fix in default-import->qname
                                        [class (str/replace fq (str/re-quote-replacement (str "." class)) "")])
@@ -877,7 +878,6 @@
                                              name* (symbol (last splitted))]
                                          [name*
                                           package]))))
-                               (find (:imports ns) ns-sym)
                                (when cljs?
                                  (find (:referred-globals ns) ns-sym)))]
                   (reg-used-import! ctx name-sym ns-name package class-name expr {:call call?})
@@ -934,7 +934,14 @@
               {:ns (:name ns)
                :name name-sym})
             (when-let [[name-sym* package]
-                       (or (when (identical? :clj lang)
+                       (or (if cljs?
+                             ;; CLJS allows imported classes to be used like this: UtcDateTime.fromTimestamp
+                             (let [fs (first-segment name-sym)]
+                               (or (find (:imports ns) fs)
+                                   (when cljs?
+                                     (find (:referred-globals ns) fs))))
+                             (find (:imports ns) name-sym))
+                           (when (identical? :clj lang)
                              (when-let [[class fq] (find var-info/default-import->qname name-sym)]
                                ;; TODO: fix in default-import->qname
                                [class (str/replace fq (str/re-quote-replacement (str "." class)) "")]))
@@ -944,14 +951,7 @@
                                (let [splitted (split-on-dots v)
                                      package (symbol (str/join "." (butlast splitted)))
                                      name* (symbol (last splitted))]
-                                 [name* package])))
-                           (if cljs?
-                             ;; CLJS allows imported classes to be used like this: UtcDateTime.fromTimestamp
-                             (let [fs (first-segment name-sym)]
-                               (or (find (:imports ns) fs)
-                                   (when cljs?
-                                     (find (:referred-globals ns) fs))))
-                             (find (:imports ns) name-sym)))]
+                                 [name* package]))))]
               (reg-used-import! ctx name-sym ns-name package name-sym* expr {:call call?})
               (warn-reflection-on-interop ctx call? expr)
               {:ns package

@@ -370,6 +370,24 @@
                    "byte/1 bytex/1"
                    {:linters {:unresolved-symbol {:level :error}}})))
 
+(deftest clojure-1-13-default-imports-test
+  (doseq [class '[AutoCloseable BootstrapMethodError ClassValue ExceptionInfo
+                  IllegalCallerException LayerInstantiationException ModuleLayer
+                  ProcessHandle ReflectiveOperationException StackWalker]]
+    (testing (str class " resolves in Clojure without an import")
+      (is (empty? (lint! (format "(ns foo) (instance? %s 1)" class)
+                         {:linters {:unresolved-symbol {:level :error}}})))))
+  (testing "StackWalker is unresolved in ClojureScript"
+    (assert-submaps
+     '({:row 1 :col 21 :level :error :message "Unresolved symbol: StackWalker"})
+     (lint! "(ns foo) (instance? StackWalker 1)"
+            {:linters {:unresolved-symbol {:level :error}}}
+            "--lang" "cljs")))
+  (testing "an explicit import of ExceptionInfo is used"
+    (is (empty? (lint! "(ns foo (:import [clojure.lang ExceptionInfo])) (try 1 (catch ExceptionInfo e e))"
+                       {:linters {:unresolved-symbol {:level :error}
+                                  :unused-import {:level :warning}}})))))
+
 (deftest exclude-patterns-test
   (assert-submaps
    '({:file "<stdin>", :row 3, :col 38, :level :error, :message "Unresolved symbol: x"})
