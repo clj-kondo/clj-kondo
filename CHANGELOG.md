@@ -16,6 +16,7 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- `:unresolved-symbol`: recognize the classes that Clojure 1.13 imports by default. E.g. `ExceptionInfo` without an import will not error.
 - Exit with code 124 and print `Unexpected error. Please report an issue.` on an unexpected error.
 - `--parallel`: an `Error` in a worker thread ends the run instead of hanging it. E.g. an `OutOfMemoryError` will exit with an error.
 - [#3093](https://github.com/clj-kondo/clj-kondo/issues/3093): `--dependencies` and `--skip-lint`: don't keep keyword lookups, deferred conditions and local bindings, which lowers memory usage.

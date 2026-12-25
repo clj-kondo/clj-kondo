@@ -2307,9 +2307,11 @@ ArithmeticException java.lang.ArithmeticException
 ArrayIndexOutOfBoundsException java.lang.ArrayIndexOutOfBoundsException
 ArrayStoreException java.lang.ArrayStoreException
 AssertionError java.lang.AssertionError
+AutoCloseable java.lang.AutoCloseable
 BigDecimal java.math.BigDecimal
 BigInteger java.math.BigInteger
 Boolean java.lang.Boolean
+BootstrapMethodError java.lang.BootstrapMethodError
 Byte java.lang.Byte
 Callable java.util.concurrent.Callable
 CharSequence java.lang.CharSequence
@@ -2320,6 +2322,7 @@ ClassCircularityError java.lang.ClassCircularityError
 ClassFormatError java.lang.ClassFormatError
 ClassLoader java.lang.ClassLoader
 ClassNotFoundException java.lang.ClassNotFoundException
+ClassValue java.lang.ClassValue
 CloneNotSupportedException java.lang.CloneNotSupportedException
 Cloneable java.lang.Cloneable
 Comparable java.lang.Comparable
@@ -2331,10 +2334,12 @@ EnumConstantNotPresentException java.lang.EnumConstantNotPresentException
 Error java.lang.Error
 Exception java.lang.Exception
 ExceptionInInitializerError java.lang.ExceptionInInitializerError
+ExceptionInfo clojure.lang.ExceptionInfo
 Float java.lang.Float
 IllegalAccessError java.lang.IllegalAccessError
 IllegalAccessException java.lang.IllegalAccessException
 IllegalArgumentException java.lang.IllegalArgumentException
+IllegalCallerException java.lang.IllegalCallerException
 IllegalMonitorStateException java.lang.IllegalMonitorStateException
 IllegalStateException java.lang.IllegalStateException
 IllegalThreadStateException java.lang.IllegalThreadStateException
@@ -2347,9 +2352,11 @@ Integer java.lang.Integer
 InternalError java.lang.InternalError
 InterruptedException java.lang.InterruptedException
 Iterable java.lang.Iterable
+LayerInstantiationException java.lang.LayerInstantiationException
 LinkageError java.lang.LinkageError
 Long java.lang.Long
 Math java.lang.Math
+ModuleLayer java.lang.ModuleLayer
 NegativeArraySizeException java.lang.NegativeArraySizeException
 NoClassDefFoundError java.lang.NoClassDefFoundError
 NoSuchFieldError java.lang.NoSuchFieldError
@@ -2365,7 +2372,9 @@ Override java.lang.Override
 Package java.lang.Package
 Process java.lang.Process
 ProcessBuilder java.lang.ProcessBuilder
+ProcessHandle java.lang.ProcessHandle
 Readable java.lang.Readable
+ReflectiveOperationException java.lang.ReflectiveOperationException
 Runnable java.lang.Runnable
 Runtime java.lang.Runtime
 RuntimeException java.lang.RuntimeException
@@ -2375,6 +2384,7 @@ SecurityManager java.lang.SecurityManager
 Short java.lang.Short
 StackOverflowError java.lang.StackOverflowError
 StackTraceElement java.lang.StackTraceElement
+StackWalker java.lang.StackWalker
 StrictMath java.lang.StrictMath
 String java.lang.String
 StringBuffer java.lang.StringBuffer
@@ -2399,13 +2409,16 @@ VirtualMachineError java.lang.VirtualMachineError
 Void java.lang.Void})
 
   (def default-fq-imports '#{clojure.lang.Compiler
+clojure.lang.ExceptionInfo
 java.lang.AbstractMethodError
 java.lang.Appendable
 java.lang.ArithmeticException
 java.lang.ArrayIndexOutOfBoundsException
 java.lang.ArrayStoreException
 java.lang.AssertionError
+java.lang.AutoCloseable
 java.lang.Boolean
+java.lang.BootstrapMethodError
 java.lang.Byte
 java.lang.CharSequence
 java.lang.Character
@@ -2415,6 +2428,7 @@ java.lang.ClassCircularityError
 java.lang.ClassFormatError
 java.lang.ClassLoader
 java.lang.ClassNotFoundException
+java.lang.ClassValue
 java.lang.CloneNotSupportedException
 java.lang.Cloneable
 java.lang.Comparable
@@ -2429,6 +2443,7 @@ java.lang.Float
 java.lang.IllegalAccessError
 java.lang.IllegalAccessException
 java.lang.IllegalArgumentException
+java.lang.IllegalCallerException
 java.lang.IllegalMonitorStateException
 java.lang.IllegalStateException
 java.lang.IllegalThreadStateException
@@ -2441,9 +2456,11 @@ java.lang.Integer
 java.lang.InternalError
 java.lang.InterruptedException
 java.lang.Iterable
+java.lang.LayerInstantiationException
 java.lang.LinkageError
 java.lang.Long
 java.lang.Math
+java.lang.ModuleLayer
 java.lang.NegativeArraySizeException
 java.lang.NoClassDefFoundError
 java.lang.NoSuchFieldError
@@ -2459,7 +2476,9 @@ java.lang.Override
 java.lang.Package
 java.lang.Process
 java.lang.ProcessBuilder
+java.lang.ProcessHandle
 java.lang.Readable
+java.lang.ReflectiveOperationException
 java.lang.Runnable
 java.lang.Runtime
 java.lang.RuntimeException
@@ -2469,6 +2488,7 @@ java.lang.SecurityManager
 java.lang.Short
 java.lang.StackOverflowError
 java.lang.StackTraceElement
+java.lang.StackWalker
 java.lang.StrictMath
 java.lang.String
 java.lang.StringBuffer
