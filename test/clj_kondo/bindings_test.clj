@@ -548,6 +548,25 @@
         :message "Can't supply default value for required binding: x"})
      (lint! "(let [{:keys! [x] :or {x 1} :missing m} {}] [x m])"))))
 
+(deftest required-keys-in-let-init-test
+  (testing ":keys! keys are required in a let init, issue #3038"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 20, :level :error,
+        :message "Missing required key: :x"})
+     (lint! "(let [{:keys! [x]} {:y 1}] x)" type-config))
+    (is (empty? (lint! "(let [{:keys! [x]} {:x 1}] x)" type-config)))
+    (is (empty? (lint! "(let [{:keys! [x] :missing m} {:y 1}] [x m])" type-config))))
+  (testing ":req! keys are required in a let init, issue #3038"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 22, :level :error,
+        :message "Missing required key: :x"})
+     (lint! "(let [{:req! {a :x}} {:xx 1}] a)" type-config)))
+  (testing "nested required keys are checked in a let init"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :level :error,
+        :message "Missing required key: :id"})
+     (lint! "(let [{{:keys! [id]} :payload} {:payload {}}] id)" type-config))))
+
 (deftest selector-test
   (testing "selector binds nothing"
     (is (empty? (lint! "(selector {:keys [a b & :c] :keys! [d] :or {:c 1} :select s})"

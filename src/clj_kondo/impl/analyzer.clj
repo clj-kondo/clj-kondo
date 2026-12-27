@@ -1548,6 +1548,8 @@
                                                      (and value (utils/nil-token? value))
                                                      (assoc :nil-literal true))))
                   analyzed-binding (:analyzed new-bindings)
+                  _ (when-let [spec (:keys-spec (meta new-bindings))]
+                      (types/lint-map! ctx* spec (meta value) tag))
                   new-bindings (dissoc new-bindings :analyzed)
                   m (meta analyzed-value)
                   arity (:arity m)
