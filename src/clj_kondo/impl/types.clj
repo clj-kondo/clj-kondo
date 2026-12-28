@@ -902,7 +902,7 @@
                                                   ;; destructuring nil-punts, so nil
                                                   ;; stays a legal argument when no
                                                   ;; key is required
-                                                  {:op :keys :nilable true})]
+                                                  {:op :keys :nilable true :destructured true})]
                                        (if (and (not defaulted) (not (tag-matches? :nil spec)))
                                          (-> slot
                                              (assoc-in [:req k] spec)
@@ -1226,7 +1226,9 @@
   (cond (and (:nilable s) (= :nil t))
         nil
         (keyword? t)
-        (when-not (match? t :map)
+        (when-not (or (match? t :map)
+                      ;; map destructuring accepts a seq of keys and values
+                      (and (:destructured s) (match? t :seq)))
           [(non-match-finding ctx :map a t)])
         (set? t)
         ;; a union fits if one of its members fits, as in match?

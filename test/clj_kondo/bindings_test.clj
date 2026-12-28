@@ -597,6 +597,23 @@
            :message (str "Expected: map, received: " received ".")}]
          (lint! (format "(let [{:keys! [x]} %s] x)" init) type-config))))))
 
+(deftest destructured-seq-test
+  (testing "map destructuring accepts a list"
+    (doseq [code ["(let [{:keys! [x]} (list :x 1)] x)"
+                  "(let [{:keys! [x]} '(:x 1)] x)"
+                  "(let [{{:keys! [id]} :payload} {:payload '(:id 1)}] id)"
+                  "(defn f [{:keys! [x]}] x) (f (list :x 1))"
+                  "(defn f [{:keys [x]}] (inc x)) (f (list :x 1))"]]
+      (testing code
+        (is (empty? (lint! code type-config))))))
+  (testing "a configured :keys spec rejects a list"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 31, :level :error,
+        :message "Expected: map, received: list."})
+     (lint! "(ns foo) (defn f [m] m) (f    (list :a 1))"
+            (assoc-in type-config [:linters :type-mismatch :namespaces]
+                      '{foo {f {:arities {1 {:args [{:op :keys :req {:a :any}}]}}}}})))))
+
 (deftest selector-test
   (testing "selector binds nothing"
     (is (empty? (lint! "(selector {:keys [a b & :c] :keys! [d] :or {:c 1} :select s})"

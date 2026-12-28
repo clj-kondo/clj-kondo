@@ -669,7 +669,7 @@
                       res)
                 req (merge req @nested-req)]
             (cond-> res
-              (and (seq req) (not missing?)) (vary-meta assoc :keys-spec {:op :keys :req req})
+              (and (seq req) (not missing?)) (vary-meta assoc :keys-spec {:op :keys :req req :destructured true})
               (seq @key-bindings) (vary-meta assoc :key-bindings @key-bindings))))))))
 
 (defn extract-bindings
