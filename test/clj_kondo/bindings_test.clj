@@ -563,9 +563,39 @@
      (lint! "(let [{:req! {a :x}} {:xx 1}] a)" type-config)))
   (testing "nested required keys are checked in a let init"
     (assert-submaps2
-     '({:file "<stdin>", :row 1, :level :error,
+     '({:file "<stdin>", :row 1, :col 42, :level :error,
         :message "Missing required key: :id"})
-     (lint! "(let [{{:keys! [id]} :payload} {:payload {}}] id)" type-config))))
+     (lint! "(let [{{:keys! [id]} :payload} {:payload {}}] id)" type-config)))
+  (testing "a local, call, var or union as let init is checked"
+    (doseq [[code col] [["(let [m {:y 1} {:keys! [x]} m] x)" 29]
+                        ["(defn g [] {:y 1}) (let [{:keys! [x]} (g)] x)" 39]
+                        ["(let [{:keys! [x]} (assoc {:y 1} :z 1)] x)" 20]
+                        ["(def g {:y 1}) (let [{:keys! [x]} g] x)" 35]
+                        ["(defn h [c] (let [{:keys! [x]} (if c {:y 1} {:z 1})] x))" 32]]]
+      (testing code
+        (assert-submaps2
+         [{:file "<stdin>", :row 1, :col col, :level :error,
+           :message "Missing required key: :x"}]
+         (lint! code type-config)))))
+  (testing "a present or unknown key in a let init is valid"
+    (doseq [code ["(defn g [] {:x 1}) (let [{:keys! [x]} (g)] x)"
+                  "(def g {:x 1}) (let [{:keys! [x]} g] x)"
+                  "(declare g) (let [{:keys! [x]} (g)] x)"
+                  "(declare g) (let [{:keys! [x]} g] x)"
+                  "(let [#:foo{:keys! [x]} {:foo/x 1}] x)"
+                  "(defn h [m] (let [{:keys! [x]} m] x))"
+                  "(defn h [k] (let [{:keys! [x]} {k 1}] x))"
+                  "(defn h [c] (let [{:keys! [x]} (if c {:x 1} {:y 1})] x))"
+                  "(defn h [c] (let [{:keys! [x]} (when c {:x 1})] x))"]]
+      (testing code
+        (is (empty? (lint! code type-config))))))
+  (testing "a non-map let init is reported"
+    (doseq [[init received] [["nil" "nil"] ["[1 2]" "vector"] ["\"s\"" "string"]]]
+      (testing init
+        (assert-submaps2
+         [{:file "<stdin>", :row 1, :col 20, :level :error,
+           :message (str "Expected: map, received: " received ".")}]
+         (lint! (format "(let [{:keys! [x]} %s] x)" init) type-config))))))
 
 (deftest selector-test
   (testing "selector binds nothing"

@@ -194,6 +194,7 @@
                  :deferred-conditions (when-not (or dependencies skip-lint) (atom []))
                  :deferred-core-redefs (atom [])
                  :kw-lookups (when-not (or dependencies skip-lint) (atom []))
+                 :required-keys-inits (when-not (or dependencies skip-lint) (atom []))
                  :namespaces (atom {})
                  :calls-without-analyzer (atom #{})
                  :analysis analysis
@@ -261,6 +262,7 @@
                     (l/lint-deferred-conditions! ctx idacs)
                     (l/lint-deferred-core-redefs! ctx idacs)
                     (l/lint-unknown-map-keys! ctx idacs)
+                    (l/lint-required-keys-inits! ctx idacs)
                     (l/lint-unused-namespaces! ctx idacs)
                     (l/lint-unused-private-vars! ctx)
                     (l/lint-bindings! ctx)

@@ -1537,6 +1537,7 @@
                           pair-tracker (assoc :local-use-tracker pair-tracker
                                               :local-use-target prev-binding)
                           cbu-collector (dissoc :conditional-build-up-collector))
+                  arg-pos (count @(:arg-types ctx))
                   analyzed-value (when (and value (not for-let?))
                                    (analyze-expression** ctx** (assoc value :id value-id)))
                   tag (when (and let? binding (one-of (tag binding) [:token :map]))
@@ -1548,8 +1549,15 @@
                                                      (and value (utils/nil-token? value))
                                                      (assoc :nil-literal true))))
                   analyzed-binding (:analyzed new-bindings)
-                  _ (when-let [spec (:keys-spec (meta new-bindings))]
-                      (types/lint-map! ctx* spec (meta value) tag))
+                  _ (when-let [spec (when (and let? (identical? :map binding-tag))
+                                      (:keys-spec (meta new-bindings)))]
+                      (when-let [inits (:required-keys-inits ctx)]
+                        (when-not (linter-disabled? ctx :type-mismatch)
+                          ;; init-tag returns nil for a var
+                          (when-let [t (or tag
+                                           (cond-> (:tag (nth @(:arg-types ctx) arg-pos nil))
+                                             (:clj-kondo.impl/generated scoped-expr) types-utils/open-map-tag))]
+                            (swap! inits conj {:ctx ctx* :spec spec :arg (meta value) :tag t})))))
                   new-bindings (dissoc new-bindings :analyzed)
                   m (meta analyzed-value)
                   arity (:arity m)
