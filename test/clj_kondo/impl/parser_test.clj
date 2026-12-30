@@ -1,9 +1,9 @@
 (ns clj-kondo.impl.parser-test
   (:require [clj-kondo.impl.parser :as parser :refer [parse-string]]
-            [clj-kondo.impl.rewrite-clj.reader :refer [*reader-exceptions*
-                                                       *reader-features*]]
+            [clj-kondo.impl.rewrite-clj.reader :as reader :refer [*reader-exceptions*
+                                                                  *reader-features*]]
             [clj-kondo.impl.utils :as utils]
-            [clojure.test :as t :refer [deftest is are]]))
+            [clojure.test :as t :refer [deftest is are testing]]))
 
 (deftest omit-unevals-test
   (is (zero? (count (:children (parse-string "#_#_1 2")))))
@@ -67,6 +67,14 @@
          (utils/sexpr (first (:children (utils/parse-string "`~(+ 1 2 3)"))))))
   (is (= '(clojure.core/unquote-splicing (+ 1 2 3))
          (utils/sexpr (first (:children (utils/parse-string "`~@(+ 1 2 3)")))))))
+
+(deftest char-equality-test
+  (testing "reader predicates compare characters by value"
+    (is (reader/linebreak? (Character. \newline)))
+    (is (reader/linebreak? (Character. \return)))
+    (is (reader/comma? (Character. \,)))
+    (is (reader/whitespace? (Character. \,)))
+    (is (not (reader/space? (Character. \newline))))))
 
 ;;;; Scratch
 

@@ -25,15 +25,15 @@
 (declare read macros dispatch-macros)
 
 (defn- macro-terminating? [ch]
-  (and (not (identical? \# ch))
-       (not (identical? \' ch))
-       (not (identical? \: ch))
+  (and (not (= \# ch))
+       (not (= \' ch))
+       (not (= \: ch))
        (macros ch)))
 
 (defn- not-constituent? [ch]
-  (or (identical? \@ ch)
-      (identical? \` ch)
-      (identical? \~ ch)))
+  (or (= \@ ch)
+      (= \` ch)
+      (= \~ ch)))
 
 (defn- ^String read-token
   ([rdr kind initch]
@@ -171,7 +171,7 @@
         (when-not ch
           (err/throw-eof-delimited rdr kind start-line start-column (count a)))
 
-        (if (identical? delim (char ch))
+        (if (= delim (char ch))
           (persistent! a)
           (if-let [macrofn (macros ch)]
             (let [mret (macrofn rdr ch opts)]
@@ -267,7 +267,7 @@
         (if (and s (== -1 (.indexOf token "::")))
           (let [^String ns (s 0)
                 ^String name (s 1)]
-            (if (identical? \: (nth token 0))
+            (if (= \: (nth token 0))
               (err/throw-invalid reader :keyword token) ; No ::kw in edn.
               (keyword ns name)))
           (err/throw-invalid reader :keyword token)))
@@ -303,7 +303,7 @@
   (let [token (read-token rdr :namespaced-map (read-char rdr))]
     (if-let [ns (some-> token parse-symbol second)]
       (let [ch (read-past whitespace? rdr)]
-        (if (identical? ch \{)
+        (if (= \{ ch)
           (let [items (read-delimited  :namespaced-map \} rdr opts)]
             (when (odd? (count items))
               (err/throw-odd-map rdr nil nil items))

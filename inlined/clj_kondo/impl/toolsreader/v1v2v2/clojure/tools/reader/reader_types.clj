@@ -101,10 +101,10 @@
       (.close ^Closeable rdr))))
 
 (defn- normalize-newline [rdr ch]
-  (if (identical? \return ch)
+  (if (= \return ch)
     (let [c (peek-char rdr)]
-      (when (or (identical? \formfeed c)
-                (identical? \newline c))
+      (when (or (= \formfeed c)
+                (= \newline c))
         (read-char rdr))
       \newline)
     ch))

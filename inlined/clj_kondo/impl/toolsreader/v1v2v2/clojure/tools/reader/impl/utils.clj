@@ -78,7 +78,7 @@
   [ch]
   (when ch
     (or (Character/isWhitespace ^Character ch)
-        (identical? \,  ch))))
+        (= \, ch))))
 
 (defn numeric?
   "Checks whether a given character is numeric"
@@ -89,7 +89,7 @@
 (defn newline?
   "Checks whether the character is a newline"
   [c]
-  (or (identical? \newline c)
+  (or (= \newline c)
       (nil? c)))
 
 (defn desugar-meta

@@ -23,7 +23,7 @@
   "Checks whether the reader is at the start of a number literal"
   [reader initch]
   (or (numeric? initch)
-      (and (or (identical? \+ initch) (identical?  \- initch))
+      (and (or (= \+ initch) (= \- initch))
            (numeric? (peek-char reader)))))
 
 (defn read-past

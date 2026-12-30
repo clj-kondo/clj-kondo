@@ -24,25 +24,25 @@
 
 (defn comma?
   [^java.lang.Character c]
-  (identical? \, c))
+  (= \, c))
 
 (defn whitespace?
   [^java.lang.Character c]
   (cond (nil? c) false
-        (identical? \, c) true
+        (= \, c) true
         :else (Character/isWhitespace c)))
 
 (defn linebreak?
   [^java.lang.Character c]
-  (or (identical? c \newline) (identical? c \return)))
+  (or (= \newline c) (= \return c)))
 
 (defn space?
   [^java.lang.Character c]
   (and c
        (Character/isWhitespace c)
-       (not (identical? c \newline))
-       (not (identical? c \return))
-       (not (identical? c \,))))
+       (not (= \newline c))
+       (not (= \return c))
+       (not (= \, c))))
 
 (defn whitespace-or-boundary?
   [c]

@@ -24,7 +24,7 @@
         (if (and s (not (zero? (.indexOf token "::"))))
           (let [^String ns (s 0)
                 ^String name (s 1)]
-            (if (identical? \: (nth token 0))
+            (if (= \: (nth token 0))
               (err/throw-invalid reader :keyword token) ; No ::kw in edn.
               (keyword ns name)))
           (err/throw-invalid reader :keyword token)))

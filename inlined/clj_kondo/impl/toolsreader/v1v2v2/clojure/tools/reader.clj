@@ -81,13 +81,13 @@
   [rdr ch opts pending-forms]
   (let [sb (StringBuilder.)]
     (loop [ch (read-char rdr)]
-      (if (identical? \" ch)
+      (if (= \" ch)
         (Pattern/compile (str sb))
         (if (nil? ch)
           (err/throw-eof-reading rdr :regex sb)
           (do
             (.append sb ch )
-            (when (identical? \\ ch)
+            (when (= \\ ch)
               (let [ch (read-char rdr)]
                 (if (nil? ch)
                   (err/throw-eof-reading rdr :regex sb))
@@ -346,7 +346,7 @@
         (if s
           (let [^String ns (s 0)
                 ^String name (s 1)]
-            (if (identical? \: (nth token 0))
+            (if (= \: (nth token 0))
               (if ns
                 (let [ns (resolve-alias (symbol (subs ns 1)))]
                   (if ns
@@ -572,7 +572,7 @@
            (nil? ch))
        (register-arg 1)
 
-       (identical? ch \&)
+       (= \& ch)
        (do (read-char rdr)
            (register-arg -1))
 
@@ -594,7 +594,7 @@
 (defn- read-unquote
   [rdr comma opts pending-forms]
   (if-let [ch (peek-char rdr)]
-    (if (identical? \@ ch)
+    (if (= \@ ch)
       ((wrapping-reader 'clojure.core/unquote-splicing) (doto rdr read-char) \@ opts pending-forms)
       ((wrapping-reader 'clojure.core/unquote) rdr \~ opts pending-forms))))
 
@@ -760,7 +760,7 @@
                   (some-> token parse-symbol second'))]
 
       (let [ch (read-past whitespace? rdr)]
-        (if (identical? ch \{)
+        (if (= \{ ch)
           (let [items (read-delimited :namespaced-map \} rdr opts pending-forms)]
             (when (odd? (count items))
               (err/throw-odd-map rdr nil nil items))

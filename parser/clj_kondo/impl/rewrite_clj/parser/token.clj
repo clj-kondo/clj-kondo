@@ -48,7 +48,7 @@
   (let [c1 (.charAt s 0)]
     (or (Character/isDigit c1)
         (and (> (.length s) 1)
-             (or (identical? \+ c1) (identical? \- c1))
+             (or (= \+ c1) (= \- c1))
              (Character/isDigit (.charAt s 1))))))
 
 (defn parse-token
