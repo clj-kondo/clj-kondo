@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>clj-kondo</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem auto; max-width: 50rem; padding: 0 1rem; }
+    textarea { box-sizing: border-box; font: 1rem monospace; height: 16rem; width: 100%; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>clj-kondo</h1>
+  <label for="code">Clojure code</label>
+  <textarea id="code" spellcheck="false">(ns example
+  (:require [clojure.string :as str]))
+
+(defn greet [name greeting]
+  (str/join 1 2 3 4))
+
+(greet "world")
+(inc "a")
+</textarea>
+  <pre id="findings" aria-live="polite">Loading</pre>
+  <script>
+    const code = document.getElementById('code');
+    const findings = document.getElementById('findings');
+    const worker = new Worker('clj-kondo.js');
+    let lastId = 0;
+
+    function lint() {
+      worker.postMessage({id: ++lastId, code: code.value, lang: 'clj'});
+    }
+
+    function show({error, findings: found}) {
+      if (error) return error;
+      return found.map((f) => `${f.row}:${f.col}: ${f.level}: ${f.message}`).join('\n') || 'No findings';
+    }
+
+    worker.onmessage = ({data}) => {
+      if (data.ready) {
+        code.addEventListener('input', lint);
+        lint();
+      } else if (data.id === lastId) {
+        findings.textContent = show(data.result);
+      }
+    };
+    worker.onerror = (e) => { findings.textContent = `Error: ${e.message}`; };
+  </script>
+</body>
+</html>

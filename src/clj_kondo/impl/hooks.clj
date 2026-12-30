@@ -340,3 +340,12 @@
                  :level :error
                  :message msg)))
        nil))))
+
+(defn call-hook
+  "Returns the result of calling hook-fn with opts.
+  SCI output goes to *out* and *err*."
+  [hook-fn opts]
+  (sci/binding [sci/out *out*
+                sci/err *err*
+                sci/file (:filename opts)]
+    (hook-fn opts)))

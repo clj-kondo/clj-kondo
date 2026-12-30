@@ -1,0 +1,8 @@
+{:paths ["src" "stubs" "target/classes"]
+ :deps {org.clojure/clojure {:mvn/version "1.11.4"}
+        clj-kondo/clj-kondo {:local/root ".."
+                             :exclusions [org.babashka/sci]}
+        com.github.clj-easy/graal-build-time {:mvn/version "1.0.6"}}
+ :aliases {:compile {:jvm-opts ["-Dclojure.compiler.direct-linking=true"
+                                "-Dclojure.spec.skip-macros=true"
+                                "--add-modules=org.graalvm.webimage.api"]}}}

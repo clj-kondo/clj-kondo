@@ -107,3 +107,4 @@ test-regression/checkouts
 test-regression/clj_kondo/clj_kondo/.clj-kondo
 .mcp-tasks-current.edn
 doc/ai/agent_chat.clj
+/wasm/target

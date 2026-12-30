@@ -46,8 +46,7 @@
    [clj-kondo.impl.var-info :as var-info]
    [clojure.java.io :as io]
    [clojure.set :as set]
-   [clojure.string :as str]
-   [sci.core :as sci]))
+   [clojure.string :as str]))
 
 (set! *warn-on-reflection* true)
 
@@ -4040,28 +4039,26 @@
                               ;;;; Expand macro using user-provided function
                                   (let [filename (:filename ctx)]
                                     (binding [utils/*ctx* ctx]
-                                      (sci/binding [sci/out *out*
-                                                    sci/err *err*
-                                                    sci/file filename]
-                                        (try (hook-fn {:node expr
-                                                       :cljc (identical? :cljc base-lang)
-                                                       :lang lang
-                                                       :filename filename
-                                                       :config config
-                                                       :ns ns-name
-                                                       :context (:context ctx)})
-                                             (catch Throwable e
-                                               (findings/reg-finding!
-                                                ctx
-                                                (merge
-                                                 {:filename filename
-                                                  :row row
-                                                  :col col
-                                                  :type :hook
-                                                  :message (or (.getMessage e) (str e))}
-                                                 (select-keys (ex-data e)
-                                                              [:level :row :col])))
-                                               nil))))))
+                                      (try (hooks/call-hook hook-fn
+                                                            {:node expr
+                                                             :cljc (identical? :cljc base-lang)
+                                                             :lang lang
+                                                             :filename filename
+                                                             :config config
+                                                             :ns ns-name
+                                                             :context (:context ctx)})
+                                           (catch Throwable e
+                                             (findings/reg-finding!
+                                              ctx
+                                              (merge
+                                               {:filename filename
+                                                :row row
+                                                :col col
+                                                :type :hook
+                                                :message (or (.getMessage e) (str e))}
+                                               (select-keys (ex-data e)
+                                                            [:level :row :col])))
+                                             nil)))))
                     ctx (if-let [context (when transformed
                                            (:context transformed))]
                           (assoc ctx :context context)

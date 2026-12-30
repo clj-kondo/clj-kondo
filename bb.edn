@@ -17,4 +17,8 @@
                                :source-paths ["src/clj_kondo/core.clj"]}}
          extract:java-members {:doc "Extract information about Java members"
                                :task (clojure "-X:extract" "clj-kondo.impl.extract-java-members/exec")}
-         test:regression (clojure "-X:test:test-regression")}}
+         test:regression (clojure "-X:test:test-regression")
+         wasm {:doc "Build clj-kondo for WebAssembly in wasm/target/dist"
+               :task (load-file "wasm/build.clj")}
+         test:wasm {:doc "Compare the WebAssembly build with the JVM"
+                    :task (load-file "wasm/test.clj")}}}
