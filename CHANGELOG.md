@@ -16,6 +16,8 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- [#3038](https://github.com/clj-kondo/clj-kondo/issues/3038): `:type-mismatch`: check the required keys of `:keys!` and `:req!` destructuring against a `let` init, also when the init is a call or a var. E.g. `(let [{:keys! [x]} {:y 1}] x)` will warn.
+- `:type-mismatch`: accept a list for a map-destructured argument. E.g. `(defn f [{:keys! [x]}] x) (f (list :x 1))` will not warn.
 - `:unresolved-symbol`: recognize the classes that Clojure 1.13 imports by default, regardless of the Clojure version of the project. E.g. `ExceptionInfo` without an import will not error, also with Clojure 1.12.
 - An explicit import takes precedence over a default import of the same name. E.g. `StackWalker` is `my.pkg.StackWalker` after `(:import [my.pkg StackWalker])` with Clojure 1.12.
 - Exit with code 124 and print `Unexpected error. Please report an issue.` on an unexpected error.

@@ -523,6 +523,12 @@
                                     (seq ks) (str " in map with keys " (str/join ", " ks))
                                     :else " in empty map"))))))))
 
+(defn lint-required-keys-inits!
+  "Reports let inits that don't satisfy the required keys of their binding form."
+  [ctx idacs]
+  (doseq [{:keys [ctx spec arg tag]} @(:required-keys-inits ctx)]
+    (types/lint-map! ctx spec arg (tu/resolve-arg-type idacs tag))))
+
 (defn reg-unused-value!
   [ctx call called-fn config call-config filename row end-row col end-col]
   (when-let [idx (:idx call)]

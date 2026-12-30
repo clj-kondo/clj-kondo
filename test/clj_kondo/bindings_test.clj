@@ -548,6 +548,85 @@
         :message "Can't supply default value for required binding: x"})
      (lint! "(let [{:keys! [x] :or {x 1} :missing m} {}] [x m])"))))
 
+(deftest required-keys-in-let-init-test
+  (testing ":keys! keys are required in a let init, issue #3038"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 20, :level :error,
+        :message "Missing required key: :x"})
+     (lint! "(let [{:keys! [x]} {:y 1}] x)" type-config))
+    (is (empty? (lint! "(let [{:keys! [x]} {:x 1}] x)" type-config)))
+    (is (empty? (lint! "(let [{:keys! [x] :missing m} {:y 1}] [x m])" type-config))))
+  (testing ":req! keys are required in a let init, issue #3038"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 22, :level :error,
+        :message "Missing required key: :x"})
+     (lint! "(let [{:req! {a :x}} {:xx 1}] a)" type-config)))
+  (testing "nested required keys are checked in a let init"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 42, :level :error,
+        :message "Missing required key: :id"})
+     (lint! "(let [{{:keys! [id]} :payload} {:payload {}}] id)" type-config)))
+  (testing "a local, call, var or union as let init is checked"
+    (doseq [[code col] [["(let [m {:y 1} {:keys! [x]} m] x)" 29]
+                        ["(defn g [] {:y 1}) (let [{:keys! [x]} (g)] x)" 39]
+                        ["(let [{:keys! [x]} (assoc {:y 1} :z 1)] x)" 20]
+                        ["(def g {:y 1}) (let [{:keys! [x]} g] x)" 35]
+                        ["(defn h [c] (let [{:keys! [x]} (if c {:y 1} {:z 1})] x))" 32]]]
+      (testing code
+        (assert-submaps2
+         [{:file "<stdin>", :row 1, :col col, :level :error,
+           :message "Missing required key: :x"}]
+         (lint! code type-config)))))
+  (testing "a present or unknown key in a let init is valid"
+    (doseq [code ["(defn g [] {:x 1}) (let [{:keys! [x]} (g)] x)"
+                  "(def g {:x 1}) (let [{:keys! [x]} g] x)"
+                  "(declare g) (let [{:keys! [x]} (g)] x)"
+                  "(declare g) (let [{:keys! [x]} g] x)"
+                  "(let [#:foo{:keys! [x]} {:foo/x 1}] x)"
+                  "(defn h [m] (let [{:keys! [x]} m] x))"
+                  "(defn h [k] (let [{:keys! [x]} {k 1}] x))"
+                  "(defn h [c] (let [{:keys! [x]} (if c {:x 1} {:y 1})] x))"
+                  "(defn h [c] (let [{:keys! [x]} (when c {:x 1})] x))"]]
+      (testing code
+        (is (empty? (lint! code type-config))))))
+  (testing "a missing let init reports only the uneven binding vector"
+    (doseq [code ["(let [{:keys! [x] b :b}] [x b])"
+                  "(let [{:req! {a :x}}] a)"
+                  "(let [{:keys! [x] :keys [y] :or {y 1}}] [x y])"]]
+      (testing code
+        (assert-submaps2
+         '({:file "<stdin>", :row 1, :col 6, :level :error,
+            :message "let binding vector requires even number of forms"})
+         (lint! code type-config)))))
+  (testing "the type of a lookup key is not the type of the let init"
+    (is (not-any? #(re-find #"Expected: map" (:message %))
+                  (lint! "(defn h [m] (let [{:keys! [x] b :b} (\"a\" m)] [x b]))"
+                         type-config))))
+  (testing "a non-map let init is reported"
+    (doseq [[init received] [["nil" "nil"] ["[1 2]" "vector"] ["\"s\"" "string"]]]
+      (testing init
+        (assert-submaps2
+         [{:file "<stdin>", :row 1, :col 20, :level :error,
+           :message (str "Expected: map, received: " received ".")}]
+         (lint! (format "(let [{:keys! [x]} %s] x)" init) type-config))))))
+
+(deftest destructured-seq-test
+  (testing "map destructuring accepts a list"
+    (doseq [code ["(let [{:keys! [x]} (list :x 1)] x)"
+                  "(let [{:keys! [x]} '(:x 1)] x)"
+                  "(let [{{:keys! [id]} :payload} {:payload '(:id 1)}] id)"
+                  "(defn f [{:keys! [x]}] x) (f (list :x 1))"
+                  "(defn f [{:keys [x]}] (inc x)) (f (list :x 1))"]]
+      (testing code
+        (is (empty? (lint! code type-config))))))
+  (testing "a configured :keys spec rejects a list"
+    (assert-submaps2
+     '({:file "<stdin>", :row 1, :col 31, :level :error,
+        :message "Expected: map, received: list."})
+     (lint! "(ns foo) (defn f [m] m) (f    (list :a 1))"
+            (assoc-in type-config [:linters :type-mismatch :namespaces]
+                      '{foo {f {:arities {1 {:args [{:op :keys :req {:a :any}}]}}}}})))))
+
 (deftest selector-test
   (testing "selector binds nothing"
     (is (empty? (lint! "(selector {:keys [a b & :c] :keys! [d] :or {:c 1} :select s})"
