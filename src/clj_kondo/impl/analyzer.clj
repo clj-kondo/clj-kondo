@@ -1540,6 +1540,8 @@
                   arg-pos (count @(:arg-types ctx))
                   analyzed-value (when (and value (not for-let?))
                                    (analyze-expression** ctx** (assoc value :id value-id)))
+                  ;; extract-bindings adds to :arg-types, so read it before
+                  arg-tag (:tag (nth @(:arg-types ctx) arg-pos nil))
                   tag (when (and let? binding (one-of (tag binding) [:token :map]))
                         (cond-> (init-tag ctx* value-id value)
                           (:clj-kondo.impl/generated scoped-expr) types-utils/open-map-tag))
@@ -1555,7 +1557,7 @@
                         (when-not (linter-disabled? ctx :type-mismatch)
                           ;; init-tag returns nil for a var
                           (when-let [t (or tag
-                                           (cond-> (:tag (nth @(:arg-types ctx) arg-pos nil))
+                                           (cond-> arg-tag
                                              (:clj-kondo.impl/generated scoped-expr) types-utils/open-map-tag))]
                             (swap! inits conj {:ctx ctx* :spec spec :arg (meta value) :tag t})))))
                   new-bindings (dissoc new-bindings :analyzed)

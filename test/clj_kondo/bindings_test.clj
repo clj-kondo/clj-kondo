@@ -589,6 +589,19 @@
                   "(defn h [c] (let [{:keys! [x]} (when c {:x 1})] x))"]]
       (testing code
         (is (empty? (lint! code type-config))))))
+  (testing "a missing let init reports only the uneven binding vector"
+    (doseq [code ["(let [{:keys! [x] b :b}] [x b])"
+                  "(let [{:req! {a :x}}] a)"
+                  "(let [{:keys! [x] :keys [y] :or {y 1}}] [x y])"]]
+      (testing code
+        (assert-submaps2
+         '({:file "<stdin>", :row 1, :col 6, :level :error,
+            :message "let binding vector requires even number of forms"})
+         (lint! code type-config)))))
+  (testing "the type of a lookup key is not the type of the let init"
+    (is (not-any? #(re-find #"Expected: map" (:message %))
+                  (lint! "(defn h [m] (let [{:keys! [x] b :b} (\"a\" m)] [x b]))"
+                         type-config))))
   (testing "a non-map let init is reported"
     (doseq [[init received] [["nil" "nil"] ["[1 2]" "vector"] ["\"s\"" "string"]]]
       (testing init
