@@ -662,6 +662,18 @@
     ;; (prn (sexpr expr) '-> ret)
     ret))
 
+(defn primitive-coercion?
+  "Returns true if call is a call of long or double."
+  [call]
+  (and (utils/one-of (:name call) [long double])
+       (utils/one-of (:resolved-ns call) [clojure.core cljs.core])))
+
+(defn primitive-local?
+  "Returns true if expr is a local that holds a primitive long or double."
+  [ctx expr]
+  (when (identical? :token (tag expr))
+    (:primitive (meta (get (:bindings ctx) (:value expr))))))
+
 (defn add-arg-type-from-expr
   ([ctx expr] (add-arg-type-from-expr ctx expr (expr->tag ctx expr)))
   ([ctx expr arg-tag]
@@ -688,6 +700,7 @@
                                         :end-row (:end-row m)
                                         :end-col (:end-col m)}
                                  (some? v) (assoc :value v)
+                                 (primitive-local? ctx expr) (assoc :primitive true)
                                  ;; a declared tag that is not a keyword may prove more than the guard
                                  (and guard (or (nil? declared) (keyword? declared)))
                                  (assoc :guard guard :declared declared))))))))
@@ -698,11 +711,12 @@
                             ;; an entry is {:tag .. :row ..}: a deferred
                             ;; {:call ..} or {:usage ..} marker sits under
                             ;; :tag, never at the top level
-                            {:tag (or (:tag r) r)
-                             :row (:row call)
-                             :col (:col call)
-                             :end-row (:end-row call)
-                             :end-col (:end-col call)}))))
+                            (cond-> {:tag (or (:tag r) r)
+                                     :row (:row call)
+                                     :col (:col call)
+                                     :end-row (:end-row call)
+                                     :end-col (:end-col call)}
+                              (primitive-coercion? call) (assoc :primitive true))))))
 
 (defn add-arg-type-from-usage [ctx usage expr]
   (when-let [arg-types (:arg-types ctx)]

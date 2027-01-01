@@ -726,8 +726,8 @@
                  (if valid?
                    (let [s (symbol (name sym))
                          m (meta expr)
-                         t (or (types/tag-from-meta (:tag m))
-                               (:tag opts))
+                         hint (types/tag-from-meta (:tag m))
+                         t (or hint (:tag opts))
                          v (utils/binding-rec m
                                               {:name s
                                                :filename (:filename ctx)
@@ -740,6 +740,9 @@
                              ;; see analyzer/nil-literal-condition?
                              (:nil-literal opts)
                              (vary-meta assoc :nil-literal true)
+                             (or (one-of hint [:long :double])
+                                 (:primitive opts))
+                             (vary-meta assoc :primitive true)
                              (:analyze-locals? ctx)
                              (-> (assoc :id (swap! (:id-gen ctx) inc)
                                         :str (str expr))
@@ -1055,8 +1058,9 @@
                 arity analyzed-arg-vec arglist-str arg-vec keys-bindings]
          return-tag :ret
          arg-tags :args} (analyze-fn-arity ctx body)
-        primitive-ret? (and (one-of return-tag [:long :double])
-                            (not (:varargs? arity)))
+        primitive-ret (when (and (one-of return-tag [:long :double])
+                                 (not (:varargs? arity)))
+                        true)
         ctx (-> (ctx-with-bindings ctx arg-bindings)
                 ;; params shadow any outer local fn of the same name: drop its
                 ;; stale arity info so calls aren't checked against it
@@ -1156,7 +1160,7 @@
                        :arglist-str arglist-str
                        :arg-vec arg-vec
                        :args arg-tags)
-                :primitive-ret (when primitive-ret? true)
+                :primitive-ret primitive-ret
                 :pending-infer (when pending-sink (not-empty @pending-sink)))))
 
 (defn fn-bodies [ctx children body]
@@ -1550,7 +1554,12 @@
                                  (extract-bindings ctx* binding scoped-expr
                                                    (cond-> {:tag tag}
                                                      (and value (utils/nil-token? value))
-                                                     (assoc :nil-literal true))))
+                                                     (assoc :nil-literal true)
+                                                     (and let? (identical? :token binding-tag)
+                                                          (or (types/primitive-coercion?
+                                                               (get @(:calls-by-id ctx) value-id))
+                                                              (types/primitive-local? ctx* value)))
+                                                     (assoc :primitive true))))
                   analyzed-binding (:analyzed new-bindings)
                   new-bindings (dissoc new-bindings :analyzed)
                   m (meta analyzed-value)
@@ -2223,7 +2232,9 @@
                                                             (meta-node->arglist-strs extra-meta-node)
                                                             (:arglist-strs arity)))
                                         :varargs-min-arity (:varargs-min-arity arity)
-                                        :arities (:arities init-meta)
+                                        ;; only a defn has primitive calls
+                                        :arities (some-> (:arities init-meta)
+                                                         (update-vals #(dissoc % :primitive-ret)))
                                         :type type))))
     (docstring/lint-docstring! ctx doc-node docstring)
     (or def-init
@@ -2381,9 +2392,7 @@
           type (get types (count children))
           ret (:ret type)]
       (analyze-children (update ctx :callstack conj [nil fn-name]) children false)
-      {:ret (cond (one-of ret [:long :double]) {:tag ret :boxed true}
-                  (or (:tag ret) (:call ret)) (assoc ret :boxed true)
-                  :else ret)})))
+      {:ret ret})))
 
 (defn lint-inline-def! [ctx expr]
   (when (and (not (:in-comment ctx))

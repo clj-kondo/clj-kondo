@@ -152,7 +152,28 @@
          [{:level :warning
            :message "Redundant long coercion: expression already has type long"}]
          (lint! "(defn foo ^long [] 1) (let [x (foo)] (long x))" cfg)))
-      (testing "no warning on a boxed return value"
+      (testing "warns on a primitive local"
+        (doseq [code ["(fn [^long x] (long x))"
+                      "(fn [^double x] (double x))"
+                      "(fn [^long x] (let [y x] (long y)))"
+                      "(fn [x] (let [y (long x)] (long y)))"
+                      "(fn [[^long x]] (long x))"]]
+          (testing code
+            (is (= 1 (count (lint! code cfg)))))))
+      (testing "no warning on a boxed value"
+        (testing "map lookup"
+          (is (empty? (lint! "(let [m {:a (long 1)}] (long (:a m)))" cfg))))
+        (testing "double? guard"
+          (is (empty? (lint! "(fn [x] (when (double? x) (double x)))" cfg))))
+        (testing "inst-ms call"
+          (is (empty? (lint! "(fn [x] (long (inst-ms x)))" cfg))))
+        (testing "fn with configured return type"
+          (is (empty? (lint! "(ns foo (:require [bar])) (long (bar/f 1))"
+                             (assoc-in cfg [:linters :type-mismatch :namespaces]
+                                       '{bar {f {:arities {1 {:ret :long}}}}})))))
+        (testing "def with hinted fn"
+          (is (empty? (lint! "(def foo (fn ^long [x] (long x))) (long (foo 1))"
+                             (assoc-in cfg [:linters :def-fn :level] :off)))))
         (testing "fn without return hint"
           (is (empty? (lint! "(defn foo [x] (long x)) (long (foo 1))" cfg)))
           (is (empty? (lint! "(defn foo [x] (double x)) (double (foo 1))" cfg)))

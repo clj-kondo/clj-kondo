@@ -238,17 +238,15 @@
                                       {:type :is-message-not-string
                                        :message "Test assertion message should be a string"}))))))
 
-(defn- boxed?
-  "Returns true if arg-type is the type of a var, of a local fn call or of a call
-  of a fn without a ^long or ^double return hint."
+(defn- primitive?
+  "Returns true if arg-type is the type of a primitive local, of a call of long or
+  double, or of a call of a defn with a ^long or ^double return hint."
   [idacs arg-type]
-  (when (map? arg-type)
-    (or (:boxed arg-type)
-        (some? (:usage arg-type))
-        (if-let [call (:call arg-type)]
-          (let [called-fn (utils/resolve-call* idacs call (:resolved-ns call) (:name call))]
-            (not (:primitive-ret (types/called-arity (:arities called-fn) (:arity call)))))
-          (recur idacs (:tag arg-type))))))
+  (or (:primitive arg-type)
+      (when-let [call (:call (:tag arg-type))]
+        (when-let [called-fn (utils/resolve-call* idacs call (:resolved-ns call) (:name call))]
+          (let [called-fn (utils/prefer-comment-def call called-fn)]
+            (:primitive-ret (types/called-arity (:arities called-fn) (:arity call))))))))
 
 (defn lint-arg-types! [ctx idacs call called-fn]
   (when-let [arg-types (:arg-types call)]
@@ -277,8 +275,8 @@
                (utils/one-of (:ns called-fn) [clojure.core cljs.core])
                (= 1 (count tags))
                (identical? expected-type (first tags))
-               (not (and (utils/one-of expected-type [:long :double])
-                         (boxed? idacs (first arg-types))))
+               (or (not (utils/one-of expected-type [:long :double]))
+                   (primitive? idacs (first arg-types)))
                (not (:clj-kondo.impl/generated (:expr call))))
           (findings/reg-finding! ctx
                                  (assoc (utils/location call)
