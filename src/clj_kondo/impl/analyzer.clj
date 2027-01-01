@@ -1055,6 +1055,8 @@
                 arity analyzed-arg-vec arglist-str arg-vec keys-bindings]
          return-tag :ret
          arg-tags :args} (analyze-fn-arity ctx body)
+        primitive-ret? (and (one-of return-tag [:long :double])
+                            (not (:varargs? arity)))
         ctx (-> (ctx-with-bindings ctx arg-bindings)
                 ;; params shadow any outer local fn of the same name: drop its
                 ;; stale arity info so calls aren't checked against it
@@ -1154,6 +1156,7 @@
                        :arglist-str arglist-str
                        :arg-vec arg-vec
                        :args arg-tags)
+                :primitive-ret (when primitive-ret? true)
                 :pending-infer (when pending-sink (not-empty @pending-sink)))))
 
 (defn fn-bodies [ctx children body]
@@ -1170,13 +1173,14 @@
 
 (defn extract-arity-info [ctx parsed-bodies]
   (reduce (fn [acc {:keys [fixed-arity varargs? min-arity ret args arg-vec
-                           arglist-str]}]
+                           arglist-str primitive-ret]}]
             (let [arg-tags (when (some identity args)
                              args)
                   v (assoc-some {}
                                 :ret ret :min-arity min-arity
                                 :args arg-tags
-                                :arglist-str arglist-str)]
+                                :arglist-str arglist-str
+                                :primitive-ret primitive-ret)]
               (if varargs?
                 (assoc acc :varargs v)
                 (do
@@ -2377,7 +2381,9 @@
           type (get types (count children))
           ret (:ret type)]
       (analyze-children (update ctx :callstack conj [nil fn-name]) children false)
-      {:ret ret})))
+      {:ret (cond (one-of ret [:long :double]) {:tag ret :boxed true}
+                  (or (:tag ret) (:call ret)) (assoc ret :boxed true)
+                  :else ret)})))
 
 (defn lint-inline-def! [ctx expr]
   (when (and (not (:in-comment ctx))

@@ -16,6 +16,7 @@ Thanks to all [sponsors](https://github.com/sponsors/borkdude) who make this wor
 
 ## Unreleased
 
+- `:redundant-primitive-coercion`: do not warn about `long` and `double` on a boxed return value. E.g. `(defn f [x] (long x)) (long (f 1))` will not warn.
 - `:unresolved-symbol`: recognize the classes that Clojure 1.13 imports by default, regardless of the Clojure version of the project. E.g. `ExceptionInfo` without an import will not error, also with Clojure 1.12.
 - An explicit import takes precedence over a default import of the same name. E.g. `StackWalker` is `my.pkg.StackWalker` after `(:import [my.pkg StackWalker])` with Clojure 1.12.
 - Exit with code 124 and print `Unexpected error. Please report an issue.` on an unexpected error.

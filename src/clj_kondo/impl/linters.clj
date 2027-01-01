@@ -238,6 +238,18 @@
                                       {:type :is-message-not-string
                                        :message "Test assertion message should be a string"}))))))
 
+(defn- boxed?
+  "Returns true if arg-type is the type of a var, of a local fn call or of a call
+  of a fn without a ^long or ^double return hint."
+  [idacs arg-type]
+  (when (map? arg-type)
+    (or (:boxed arg-type)
+        (some? (:usage arg-type))
+        (if-let [call (:call arg-type)]
+          (let [called-fn (utils/resolve-call* idacs call (:resolved-ns call) (:name call))]
+            (not (:primitive-ret (types/called-arity (:arities called-fn) (:arity call)))))
+          (recur idacs (:tag arg-type))))))
+
 (defn lint-arg-types! [ctx idacs call called-fn]
   (when-let [arg-types (:arg-types call)]
     (let [arg-types @arg-types
@@ -265,6 +277,8 @@
                (utils/one-of (:ns called-fn) [clojure.core cljs.core])
                (= 1 (count tags))
                (identical? expected-type (first tags))
+               (not (and (utils/one-of expected-type [:long :double])
+                         (boxed? idacs (first arg-types))))
                (not (:clj-kondo.impl/generated (:expr call))))
           (findings/reg-finding! ctx
                                  (assoc (utils/location call)

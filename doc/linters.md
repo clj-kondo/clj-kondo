@@ -1930,6 +1930,8 @@ will not detect redundant coercions.
   Java method calls.
 - `int` and `float` are not checked. An integer-typed expression can still be a `Long`,
   so `(int x)` is not redundant, and `float?` is also true for doubles.
+- A `long` or `double` coercion of a var, a local fn call or a call of a fn without a `^long` or
+  `^double` return hint is not reported, since it unboxes the value.
 
 ### Refer
 

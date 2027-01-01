@@ -147,6 +147,23 @@
         (is (empty? (lint! "(short (long 1))" cfg))))
       (testing "no warning when type is not known"
         (is (empty? (lint! "(defn foo [] 1) (double (foo))" cfg))))
+      (testing "warns on a local bound to a call of a hinted fn"
+        (assert-submaps
+         [{:level :warning
+           :message "Redundant long coercion: expression already has type long"}]
+         (lint! "(defn foo ^long [] 1) (let [x (foo)] (long x))" cfg)))
+      (testing "no warning on a boxed return value"
+        (testing "fn without return hint"
+          (is (empty? (lint! "(defn foo [x] (long x)) (long (foo 1))" cfg)))
+          (is (empty? (lint! "(defn foo [x] (double x)) (double (foo 1))" cfg)))
+          (is (empty? (lint! "(defn foo [x] (long x)) (let [y (foo 1)] (long y))" cfg))))
+        (testing "var"
+          (is (empty? (lint! "(def x (long 1)) (long x)" cfg))))
+        (testing "variadic fn with return hint"
+          (is (empty? (lint! "(defn foo ^long [& _xs] 1) (long (foo 1))" cfg))))
+        (testing "local fn"
+          (is (empty? (lint! "(let [f (fn [x] (long x))] (long (f 1)))" cfg)))
+          (is (empty? (lint! "(let [f (fn ^long [x] (long x))] (long (f 1)))" cfg)))))
       (testing "no warning when linter is off"
         (is (empty? (lint! "(double (double 1))"
                            (assoc-in cfg [:linters :redundant-primitive-coercion :level] :off)))))
